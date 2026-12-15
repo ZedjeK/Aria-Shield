@@ -7,6 +7,17 @@ sont dans `docs/releases/`.
 
 Rien pour l'instant.
 
+## 0.12.1 (2026-12-15)
+
+### Corrigé
+
+- Les propriétés de l'exe (version du fichier et du produit) indiquaient 0.11.0 ; elles suivent maintenant la version publiée.
+
+### Sécurité
+
+- Dépendances mises à jour : `golang.org/x/sys` 0.51, Svelte 5.60, Vite 8.4, le plugin Svelte pour Vite 7.3, et les polices IBM Plex Mono 5.3 et Space Grotesk 5.3.
+- Actions de la compilation montées : `actions/setup-go` 7.1 et `actions/setup-node` 7.2 (toujours épinglées par SHA complet).
+
 ## 0.12.0 (2026-11-15)
 
 ### Ajouté
