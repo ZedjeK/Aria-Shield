@@ -3,31 +3,65 @@
 Ce que cette appli a de propre. À relire avant toute modification, et à tenir à
 jour quand l'appli change.
 
+La fiche décrit l'appli telle qu'elle sera sur le socle (1.0.0, en cours). La 0.12.1, écrite en Go, reste décrite par
+la fiche du tag `v0.12.1`.
+
 | | |
 | --- | --- |
 | Nom | Aria Shield (dépôt et exe : `Aria-Shield`) |
 | Promesse | Naviguer discrètement en un clic : un résolveur DNS à toi, un VPN avec kill switch et Tor Browser, dans une seule appli. |
-| Topics GitHub | aucun, sauf mention ici : à renseigner (les sujets propres à l'appli, en minuscules entre accents graves, comme `markdown` `editeur` ; `tools\vitrine.ps1` y ajoute ceux du socle) |
-| Capture du README | à renseigner : la page montrée dans `docs/capture.png`, les données à flouter, le document ou les données de démonstration |
-| Symbole de la cartouche | un oeil (`docs/symbole.svg`) |
-| Fond animé | à renseigner : motif, ce qui est aléatoire, nombre par défaut |
-| Stack | Rust, Tauri 2, Svelte 5 (TypeScript) |
+| Topics GitHub | `vpn` `wireguard` `dns` `dnssec` `unbound` `tor` `kill-switch` `privacy` |
+| Capture du README | la page « Accueil » en mode Discret, dans `docs/capture.png` ; données de démonstration : noms de profils inventés et adresses de documentation `203.0.113.x`, aucune vraie adresse |
+| Symbole de la cartouche | un bouclier (`docs/symbole.svg`) |
+| Fond animé | motif « couloirs » : des paquets traversent la zone de gauche à droite vers deux sas, le résolveur puis le kill switch. Cyan et bleus : les connexions saines, qui passent. Rouges : ce qu'Aria arrête, au premier sas ou, après un ralentissement en quarantaine, au second. Le dessin suit l'état de la protection (deux sas, résolveur seul, aucun sas). Au hasard à chaque passage : couleur, vitesse, couloir et sas d'arrêt. Par défaut de 10 à 26 éléments |
+| Stack | Rust, Tauri 2, Svelte 5 (TypeScript) ; pare-feu (WFP), WireGuardNT et cartes réseau par la crate `windows` |
 | Socle | la version épinglée dans `appli/Cargo.toml` et `interface/package.json` |
-| Modules en option | aucun, sauf mention ici : à renseigner (fonctions de `aria-coeur` activées) |
-| Moteurs et modèles | aucun, sauf mention ici : à renseigner (moteur, plage de versions acceptée, modèles) |
-| Droits administrateur | non, sauf mention ici : à renseigner (par opération : avec le module `droits`, le nom de chaque opération élevée et pourquoi elle les exige ; ou « en permanence », avec la raison et le nom de chaque opération du processus élevé, décisions 0017 et 0018) |
-| Démarrage automatique | oui, désactivé par défaut |
-| Installation | dans `%USERPROFILE%\.Aria-Shield\programme`, comme toute appli Aria (décision 0008) ; dans `%ProgramFiles%\Aria-Shield` si les droits administrateur sont « en permanence » (décision 0017) |
-| Port local (interface web) | aucun |
-| Données de l'utilisateur | `%USERPROFILE%\.Aria-Shield` ; secrètes : à renseigner |
-| Écritures hors du dossier de données | à renseigner : démarrage automatique, raccourci du Bureau, dossier commun `%USERPROFILE%\.Aria` s'il sert, associations de fichiers (`HKCU\Software\Classes`, module `fichiers`), inscription aux notifications (`HKCU\Software\Classes\AppUserModelId`, module `notifications`), annonce des échanges (`%USERPROFILE%\.Aria\echanges\<Nom>.json`, module `echanges`), et ce que l'appli modifie |
-| Données reprises d'une ancienne version | aucune, sauf mention ici : à renseigner (ancien dossier, ce qui est repris) |
-| Connexions sortantes | à renseigner : liste complète, destination par destination (les mises à jour intégrées en ajoutent deux : `api.github.com` pour chercher une nouvelle version, et `github.com` avec son hôte de téléchargement pour le zip ; avec le module `liens`, les sites dont l'appli ouvre des pages dans le navigateur) |
-| Composants tiers embarqués | à renseigner |
-| Réussite de la v0.1 | à renseigner : un critère mesurable |
-| Prochaine version : objectif | à renseigner : ce que la prochaine version doit apporter, en une phrase |
-| Non-objectifs | à renseigner : ce que l'appli ne fera pas, pour couper court aux demandes hors sujet |
-| Plateformes | à renseigner : Windows 11 et Windows 10 22H2 (contrat), ou moins |
-| Budget | à renseigner : taille de l'exe (Mo, relevée dans BUILDINFO.txt), mémoire au repos et délai d'ouverture (relevés dans la recette) |
+| Modules en option | `droits` (avec `elevee_en_permanence`) et `notifications` ; `fenetre` et `http` comme toute appli. Pas de `telechargement` : ni la liste de blocage ni Tor Browser ne publient à l'avance la taille et l'empreinte que ce module contrôle |
+| Moteurs et modèles | Unbound 1.26.1, livré avec l'appli et lancé depuis `%ProgramFiles%\Aria-Shield` ; Tor Browser 15.0.24 au moins, livré avec l'appli puis mis à jour par elle, lancé sans droits. Aucun moteur du dossier commun, aucun modèle |
+| Droits administrateur | en permanence : le DNS des cartes réseau, la carte WireGuard, les filtres du pare-feu et le port 53 les exigent. L'interface tourne sans droits ; le processus élevé ne fait que les opérations de la liste sous ce tableau |
+| Démarrage automatique | oui, désactivé par défaut : l'interface par l'entrée `Run`, le processus élevé par une tâche planifiée |
+| Installation | dans `%ProgramFiles%\Aria-Shield` (décision 0017), proposée au premier lancement ; la version précédente y est gardée |
+| Port local (interface web) | aucun. Unbound écoute sur `127.0.0.1:53` et `[::1]:53`, jamais ailleurs |
+| Données de l'utilisateur | `%USERPROFILE%\.Aria-Shield` : `reglages.json`, `journal.json`, `secrets\`, `sauvegardes\`, `cache\`, `TorBrowser\`. Secrètes : la clé privée et la clé partagée de chaque profil VPN, un fichier par secret (`vpn-<id>-cle`, `vpn-<id>-psk`). Le serveur d'un profil est lisible en clair dans `reglages.json`, et absent du diagnostic |
+| Écritures hors du dossier de données | `%ProgramFiles%\Aria-Shield` (programme et Unbound) ; `%ProgramData%\AriaShield`, réservé aux administrateurs (configuration, clé racine et journal d'Unbound, liste de blocage, photo du DNS d'origine) ; démarrage automatique (`HKCU\Software\Microsoft\Windows\CurrentVersion\Run` et tâche planifiée `Aria-Shield`) ; raccourci du Bureau, sur demande ; notifications (`HKCU\Software\Classes\AppUserModelId\Aria.Shield`) ; DNS des cartes réseau et valeur `DisableSmartNameResolution` (`HKLM\SOFTWARE\Policies\Microsoft\Windows NT\DNSClient`), rétablis à la désactivation ; carte réseau WireGuard « Aria » et son pilote, retirés à la fermeture ; filtres du pare-feu, le temps du mode Discret, et **persistants** avec le verrou au démarrage (désactivé par défaut), retirés à la désactivation, à « Quitter », par le bouton « Tout restaurer », par `Aria-Shield.exe --deverrouiller` et à la désinstallation |
+| Données reprises d'une ancienne version | des versions 0.9 à 0.12, sur place dans `%USERPROFILE%\.Aria-Shield` : réglages, profils VPN (`vpn-profiles.bin`), Tor Browser ; le DNS noté dans `%ProgramData%\AriaShield`. Restes rangés avec accord : tâche `\Aria Shield\Démarrage`, `%ProgramFiles%\Aria Shield`, clés de notification « Aria Shield », `aria.log` et `aria.log.1`. Rien d'avant la 0.9 |
+| Connexions sortantes | `api.github.com` (nouvelle version, désactivable), puis `github.com` et son hôte de téléchargement (le zip, sur ton clic) ; `api.ipify.org` et `api6.ipify.org` (IP publique, à l'activation du mode Discret et sur la page « Tests ») ; `small.oisd.nl` et `big.oisd.nl` (liste de blocage, si activée : à l'activation puis chaque semaine) ; `aus1.torproject.org`, `dist.torproject.org`, `archive.torproject.org` et `openpgpkey.torproject.org` (mise à jour de Tor Browser, mode Fantôme seulement) ; les serveurs racine et faisant autorité, port 53 (résolution d'Unbound, à travers le tunnel en mode Discret) ; le serveur WireGuard du profil choisi (UDP). Tor Browser, une fois lancé, utilise le réseau Tor |
+| Composants tiers embarqués | Unbound 1.26.1 (NLnet Labs), WireGuardNT 1.1 (WireGuard LLC), Tor Browser 15.0.24 (Tor Project), code dérivé de wireguard-windows (MIT) pour le kill switch et le pilote ; bibliothèques et polices du socle. Détail : `LICENCES-TIERS.txt` |
+| Réussite de la v0.1 | pour la 1.0.0 : depuis une 0.12.1 installée, réglages et profils sont repris sans rien ressaisir ; un clic sur « Activer la protection » mène à la page « Tests » au vert (Windows passe par le résolveur, aucune fuite IPv4 ni IPv6, kill switch actif) ; sur une machine jetable, tunnel coupé de force, aucun paquet ne sort hors du tunnel |
+| Prochaine version : objectif | 1.0.0 : Aria Shield sur le socle, avec les fonctions de la 0.12.1, une interface sans droits et les mises à jour intégrées |
+| Non-objectifs | pas d'autre système que Windows ; aucun serveur ni fournisseur VPN fourni (tu apportes ta configuration WireGuard) ; pas d'autre protocole VPN que WireGuard ; aucun DNS tiers (résolution récursive) ; aucune télémétrie ; pas de reprise des versions d'avant la 0.9 |
+| Plateformes | Windows 11 et Windows 10 22H2, 64 bits |
+| Budget | exe de 150 Mo au plus (0.12.1 : 136 Mo, Tor Browser compris) ; fenêtre ouverte en 2 secondes au plus ; mémoire au repos : plafond fixé après la mesure de la 0.12.1 (issue #40) |
+
+## Opérations du processus élevé
+
+Liste prévue ; elle s'arrête avec le métier (kill switch, puis résolveur) et passe la revue de sécurité. Chaque valeur
+est bornée : aucun chemin, aucune commande ni clé de registre libre.
+
+| Opération | Ce qu'elle fait | Valeurs reçues |
+| --- | --- | --- |
+| `lire-etat` | rend l'état du résolveur, du DNS, du tunnel, du kill switch et les compteurs ; ne change rien | aucune |
+| `activer-resolveur`, `arreter-resolveur` | lance ou arrête Unbound, pose ou rétablit le DNS des cartes | aucune |
+| `activer-discret`, `arreter-discret` | monte ou coupe le tunnel et le kill switch | profil : clés, adresses, serveur et keepalive, chaque champ validé |
+| `regler-blocage` | choisit la liste de blocage et la tient à jour | aucune, petite ou grande |
+| `suspendre-blocage` | coupe le blocage un moment (10 minutes par le bouton) | de 1 à 120 minutes |
+| `regler-exceptions` | laisse passer des domaines | 200 noms de domaine au plus, validés |
+| `regler-verrou` | pose ou retire le verrou au démarrage | oui ou non |
+| `restaurer-tout` | rend à Windows son DNS et retire les filtres | aucune |
+
+À la fermeture, le processus élevé rétablit le DNS, coupe le tunnel et retire ses filtres ; le verrou au démarrage, s'il
+est activé, suit sa propre règle ci-dessus. `--deverrouiller` demande lui-même l'accord de Windows.
+
+## Écarts assumés au contrat des applis Aria
+
+Ce que cette appli fait autrement que le modèle, avec la raison. Un écart qui n'est plus justifié se corrige.
+
+- **Licences** : WireGuardNT est distribué sous sa « Prebuilt Binaries License », hors de la liste de `deny.toml`.
+  C'est le pilote officiel et signé de WireGuard, déjà utilisé par la 0.12 ; il est redistribué intact.
+- **Téléchargements** : Tor Browser est vérifié par sa signature PGP (clé primaire épinglée), et non par une taille et un
+  SHA-256 ; la liste OISD n'est ni signée ni épinglée. Elle est limitée à 20 Mo, et seuls des noms de domaine valides en
+  sortent : une liste piégée ne peut que bloquer.
+- **Journal d'Unbound** : `unbound.log` vit dans `%ProgramData%\AriaShield`, pas dans le dossier de données, parce que le
+  processus élevé n'écrit que dans des dossiers réservés aux administrateurs.
 
 Les lignes « à renseigner » se complètent avant la première ligne de code.
