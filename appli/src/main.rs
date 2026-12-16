@@ -37,12 +37,17 @@ const MENU_ICONE: &[EntreeMenu] = &[EntreeMenu::aller_a("accueil", "Accueil")];
 // « Rien d'actif », même quand l'appli travaille.
 
 fn main() {
+    // En première ligne : les bibliothèques de Windows se chargent depuis System32 (décision 0017).
+    fenetre::proteger_lancement();
     fenetre::lancer(
         IDENTITE,
         Appli::new(
             tauri::generate_context!(),
             tauri::generate_handler![commandes::mesurer_disque, commandes::essayer_tache_longue],
         )
-        .menu_icone(MENU_ICONE),
+        .menu_icone(MENU_ICONE)
+        // Installée dans Program Files ; l'interface tourne sans droits (docs/FICHE.md). Les opérations du processus
+        // élevé arrivent avec le métier.
+        .elevee_en_permanence(),
     );
 }

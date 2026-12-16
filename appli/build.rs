@@ -4,10 +4,10 @@
 // Les commandes du socle viennent du socle lui-même (DEP_ARIA_COEUR_COMMANDES, publiée par son build.rs) : l'appli
 // ne liste que les siennes.
 
-/// Droits administrateur « en permanence » (docs/FICHE.md, décisions 0017 et 0018) : à passer à `true`, avec, dans
-/// main.rs, `fenetre::proteger_lancement();` en première ligne de `main`, `.elevee_en_permanence()` et
-/// `.operations_permanentes(…)` sur l'appli. L'exe ne demande pas les droits : son interface tourne sans eux.
-const ELEVEE_EN_PERMANENCE: bool = false;
+/// Droits administrateur « en permanence » (docs/FICHE.md, décisions 0017 et 0018). Va avec, dans main.rs,
+/// `fenetre::proteger_lancement();` en première ligne de `main` et `.elevee_en_permanence()` sur l'appli. L'exe ne
+/// demande pas les droits : son interface tourne sans eux.
+const ELEVEE_EN_PERMANENCE: bool = true;
 
 /// Les commandes de l'appli (main.rs, `generate_handler!`). Le préfixe `socle_` est réservé à celles du socle.
 const COMMANDES_APPLI: &[&str] = &["mesurer_disque", "essayer_tache_longue"];
