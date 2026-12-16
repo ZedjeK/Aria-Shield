@@ -1,0 +1,45 @@
+{
+  "name": "aria-interface",
+  "version": "2.13.2",
+  "description": "L'interface commune des applis Aria : thème, composants, fenêtre, dialogues et pages du socle.",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "svelte": "./src/index.ts",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "svelte": "./src/index.ts",
+      "default": "./src/index.ts"
+    }
+  },
+  "files": [
+    "src",
+    "!src/**/*.test.ts"
+  ],
+  "scripts": {
+    "check": "svelte-check --tsconfig ./tsconfig.json --fail-on-warnings",
+    "test": "vitest run",
+    "rendu": "node rendu/verifier.mjs"
+  },
+  "peerDependencies": {
+    "@fontsource/ibm-plex-mono": "^5.3.0",
+    "@fontsource/space-grotesk": "^5.3.0",
+    "@tauri-apps/api": "^2.12.5",
+    "svelte": "^5.59.1"
+  },
+  "devDependencies": {
+    "@fontsource/ibm-plex-mono": "5.3.0",
+    "@fontsource/space-grotesk": "5.3.0",
+    "@sveltejs/vite-plugin-svelte": "7.3.2",
+    "@tauri-apps/api": "2.13.0",
+    "@tsconfig/svelte": "5.0.9",
+    "playwright-core": "1.65.1",
+    "svelte": "5.59.2",
+    "svelte-check": "4.7.8",
+    "typescript": "6.0.3",
+    "vite": "8.4.0",
+    "vitest": "5.1.2"
+  }
+}

@@ -1,14 +1,18 @@
-# Les fichiers lus tels quels par Aria (config Unbound, clé racine DNSSEC) gardent
-# des fins de ligne LF, même dans un clone Windows.
+* text=auto
+*.ps1  text eol=crlf
+*.cmd  text eol=crlf
+*.md   text
+*.json text
+*.yml  text
+# Fichiers lus tels quels par l'appli : toujours LF
 *.tmpl text eol=lf
-*.key  text eol=lf
-
 # Binaires embarqués : jamais de conversion
-*.gpg binary
-*.gz  binary
-*.dll binary
-*.ico binary
-*.png binary
+*.png   binary
+*.ico   binary
+*.gz    binary
+*.dll   binary
+*.ttf   binary
+*.woff2 binary
+*.zip   binary
 
-# Scripts PowerShell : UTF-8 avec BOM et fins de ligne CRLF (Windows PowerShell 5.1 en a besoin)
-*.ps1 text eol=crlf
+# <<STACK:gitattributes>>

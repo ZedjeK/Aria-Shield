@@ -1,0 +1,106 @@
+# Le socle Rust des applis Aria : ce que toute appli doit tenir (docs/CONTRAT.md), partagé par toutes.
+#
+# Les applis le reçoivent comme dépendance git du dépôt modèle, épinglée par tag (décision 0007) ; dans le dépôt
+# modèle, le squelette le prend par son chemin. Sa version est celle du dépôt modèle : un tag vX.Y.Z par version.
+[package]
+name = "aria-coeur"
+description = "Le socle des applis Aria : identité, dossier de données, réglages, journal, sauvegardes, secrets, démarrage automatique, icône, installation, désinstallation, mises à jour, et la fenêtre Tauri qui les montre."
+version = "2.13.2"
+edition = "2024"
+rust-version = "1.100"
+license = "MIT"
+publish = false
+# Publie la liste de ses commandes au build.rs de l'appli (variable DEP_ARIA_COEUR_COMMANDES) : l'appli les autorise
+# sans les recopier.
+links = "aria-coeur"
+
+[features]
+default = []
+# La fenêtre Tauri du socle : lancement, commandes, installation, mises à jour, icône, désinstallation. Toute appli
+# l'active ; sans elle, le reste se teste sur n'importe quel système, sans moteur d'affichage.
+fenetre = ["dep:tauri", "dep:tauri-plugin-single-instance", "dep:webview2-com", "http"]
+# Le client HTTPS partagé (module http) : TLS, certificats et proxy de Windows. `fenetre` et `telechargement`
+# l'activent ; une appli n'a pas à le demander.
+http = ["dep:ureq"]
+# Modules en option (docs/CONTRAT.md, « Modules en option »), à activer un par un dans appli/Cargo.toml.
+# Téléchargement vérifié : source HTTPS épinglée, taille et SHA-256 contrôlés, reprise d'un téléchargement coupé.
+telechargement = ["http"]
+# Moteur local : moteurs partagés dans le dossier commun, plage de versions, essai après mise à jour (décision 0009).
+moteur = []
+# Partage de la carte graphique : la mémoire vidéo occupée, déclarée dans le dossier commun.
+carte-graphique = []
+# Fichiers et dossiers : fenêtres « Ouvrir » et « Enregistrer » de Windows, glisser-déposer, copie avant réécriture,
+# associations de types de fichiers (avec accord, retirées à la désinstallation).
+fichiers = []
+# Liens : ouvrir dans le navigateur une page HTTPS d'un hôte déclaré par l'appli (conditions, jetons, licence).
+liens = []
+# Notifications de Windows : désactivables dans les réglages, montrées seulement quand la fenêtre n'est pas devant.
+notifications = []
+# Raccourcis clavier globaux : déclarés par l'appli, modifiables et désactivables, un conflit signalé, jamais forcé.
+raccourcis = []
+# Droits administrateur : une opération déclarée par l'appli, lancée seule avec l'accord de Windows (UAC), et le
+# contrôle d'un dossier réservé aux administrateurs (module reserve, décision 0017).
+droits = []
+# Échanges entre applis : service sur la boucle locale, jeton tiré à chaque lancement, port fixe ou libre annoncé
+# dans le dossier commun ; une action qui modifie passe par l'accord de l'utilisateur dans l'appli.
+echanges = []
+
+[dependencies]
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = "1.0.157"
+sha2 = "0.11.1"
+thiserror = "2.0.21"
+# Dates du journal et des sauvegardes, à l'heure locale. chrono n'est plus maintenu (RUSTSEC-2026-0543).
+time = { version = "0.3.55", features = ["formatting", "local-offset", "macros"] }
+# Le zip des mises à jour : décompression deflate seule, en Rust (sans C à compiler).
+zip = { version = "9.8.1", default-features = false, features = ["deflate-flate2-zlib-rs"] }
+# tray-icon : l'icône de notification des applis qui servent en arrière-plan.
+tauri = { version = "2.12.7", features = ["tray-icon"], optional = true }
+tauri-plugin-single-instance = { version = "2.5.5", optional = true }
+# Les mises à jour : HTTPS par SChannel, avec les certificats et le proxy de Windows.
+ureq = { version = "3.5.2", default-features = false, features = ["native-tls", "win-system-proxy"], optional = true }
+
+[target.'cfg(windows)'.dependencies]
+windows = { version = "0.62.2", features = [
+  "Win32_Foundation",
+  "Win32_Security",
+  "Win32_Security_Authorization",
+  "Win32_Security_Cryptography",
+  "Win32_Storage_FileSystem",
+  "Win32_System_Com",
+  "Win32_System_IO",
+  "Win32_System_Diagnostics_ToolHelp",
+  "Win32_System_LibraryLoader",
+  "Win32_System_Pipes",
+  "Win32_System_Registry",
+  "Win32_System_SystemInformation",
+  "Win32_System_SystemServices",
+  "Win32_System_Threading",
+  "Win32_UI_Shell",
+  "Win32_UI_Shell_Common",
+  "Data_Xml_Dom",
+  "Foundation",
+  "UI_Notifications",
+  "Win32_UI_WindowsAndMessaging",
+] }
+winreg = "0.56.0"
+# Les réglages de WebView2 posés sur chaque fenêtre (SmartScreen coupé) : même version que celle de Tauri.
+webview2-com = { version = "0.39.1", optional = true }
+
+[dev-dependencies]
+tempfile = "3.27.0"
+# Relire une date du journal dans les tests.
+time = { version = "0.3.55", features = ["parsing"] }
+
+[lints.rust]
+# Pas de code « unsafe » hors des appels à Windows, qui l'autorisent un par un, avec la raison écrite.
+unsafe_code = "deny"
+unsafe_op_in_unsafe_fn = "deny"
+
+[lints.clippy]
+all = { level = "deny", priority = -1 }
+# Une erreur se traite ou remonte : jamais un plantage silencieux hors des tests (clippy.toml les autorise là).
+unwrap_used = "deny"
+expect_used = "deny"
+dbg_macro = "deny"
+todo = "deny"

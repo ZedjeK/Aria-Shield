@@ -1,0 +1,17 @@
+{
+  "identifier": "socle-fichiers",
+  "description": "Module « Fichiers et dossiers » : les fenêtres « Ouvrir », « Enregistrer » et « Choisir un dossier » de Windows, les fichiers ouverts depuis l'Explorateur et les associations de types de fichiers. Ajoutée seulement avec la fonction fichiers.",
+  "windows": ["principale"],
+  "permissions": [
+    "allow-socle-choisir-fichiers",
+    "allow-socle-choisir-dossier",
+    "allow-socle-choisir-enregistrement",
+    "allow-socle-fichiers-ouverts",
+    "allow-socle-lire-associations",
+    "allow-socle-regler-association",
+    "allow-socle-lire-recents",
+    "allow-socle-noter-recent",
+    "allow-socle-rouvrir-recent",
+    "allow-socle-vider-recents"
+  ]
+}

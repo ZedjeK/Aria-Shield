@@ -1,0 +1,6 @@
+{
+  "identifier": "socle-echanges",
+  "description": "Module « Échanges entre applis » : lire ce que l'appli propose aux autres, et répondre à une demande d'action venue d'une autre appli. Ajoutée seulement avec la fonction echanges.",
+  "windows": ["principale"],
+  "permissions": ["allow-socle-lire-echanges", "allow-socle-repondre-echange"]
+}

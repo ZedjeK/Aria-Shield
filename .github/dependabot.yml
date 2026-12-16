@@ -14,25 +14,49 @@ updates:
     groups:
       mises-a-jour-mineures:
         update-types: ["minor", "patch"]
-  - package-ecosystem: "gomod"
-    directory: "/src"
+  # <<STACK:dependabot>>
+  # <!-- MODELE:debut -->
+  # Dépôt modèle seulement : les dépendances du socle (socle\) et des squelettes (stacks\). init.ps1 retire ces blocs
+  # dans l'appli créée, qui garde celui de sa stack. Les actions recopiées dans les _socle\outils*.txt ne sont pas lues par Dependabot :
+  # tools\tester.ps1 vérifie qu'elles gardent le SHA des workflows.
+  - package-ecosystem: "cargo"
+    directory: "/socle/coeur"
     schedule:
       interval: "weekly"
+    cooldown:
+      default-days: 7
     open-pull-requests-limit: 5
     groups:
-      mises-a-jour-mineures:
+      socle-cargo-mineures:
         update-types: ["minor", "patch"]
-    ignore:
-      # Wails v3 est encore en bêta : le module Go et le runtime JS montent ensemble, à la main.
-      - dependency-name: "github.com/wailsapp/wails/v3"
+  - package-ecosystem: "cargo"
+    directory: "/stacks/rust-tauri"
+    schedule:
+      interval: "weekly"
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 5
+    groups:
+      squelette-cargo-mineures:
+        update-types: ["minor", "patch"]
   - package-ecosystem: "npm"
-    directory: "/src/frontend"
+    directory: "/socle/interface"
     schedule:
       interval: "weekly"
+    cooldown:
+      default-days: 7
     open-pull-requests-limit: 5
     groups:
-      mises-a-jour-mineures:
+      socle-npm-mineures:
         update-types: ["minor", "patch"]
-    ignore:
-      # Wails v3 est encore en bêta : le module Go et le runtime JS montent ensemble, à la main.
-      - dependency-name: "@wailsio/runtime"
+  - package-ecosystem: "npm"
+    directory: "/stacks/rust-tauri/interface"
+    schedule:
+      interval: "weekly"
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 5
+    groups:
+      squelette-npm-mineures:
+        update-types: ["minor", "patch"]
+  # <!-- MODELE:fin -->
