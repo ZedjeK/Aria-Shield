@@ -8,6 +8,9 @@
 mod ancienne;
 mod commandes;
 mod reprise;
+// Écrit et essayé, pas encore branché : l'opération « protéger » l'appellera (issue #50).
+#[allow(dead_code)]
+mod tunnel;
 
 use std::path::PathBuf;
 

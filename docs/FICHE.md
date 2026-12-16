@@ -58,7 +58,8 @@ est activé, suit sa propre règle ci-dessus. `--deverrouiller` demande lui-mêm
 Ce que cette appli fait autrement que le modèle, avec la raison. Un écart qui n'est plus justifié se corrige.
 
 - **Licences** : WireGuardNT est distribué sous sa « Prebuilt Binaries License », hors de la liste de `deny.toml`.
-  C'est le pilote officiel et signé de WireGuard, déjà utilisé par la 0.12 ; il est redistribué intact.
+  C'est le pilote officiel et signé de WireGuard, déjà utilisé par la 0.12 ; il est redistribué intact. Il se charge
+  depuis un fichier, après contrôle de son empreinte SHA-256, et non plus depuis la mémoire comme dans la 0.12.
 - **Téléchargements** : Tor Browser est vérifié par sa signature PGP (clé primaire épinglée), et non par une taille et un
   SHA-256 ; la liste OISD n'est ni signée ni épinglée. Elle est limitée à 20 Mo, et seuls des noms de domaine valides en
   sortent : une liste piégée ne peut que bloquer.
