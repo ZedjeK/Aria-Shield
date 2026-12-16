@@ -53,9 +53,11 @@ version = "0.1.0"
 dependencies = [
  "aria-coeur",
  "serde",
+ "serde_json",
  "tauri",
  "tauri-build",
  "windows",
+ "winreg",
 ]
 
 [[package]]

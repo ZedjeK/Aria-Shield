@@ -10,7 +10,12 @@
 const ELEVEE_EN_PERMANENCE: bool = true;
 
 /// Les commandes de l'appli (main.rs, `generate_handler!`). Le préfixe `socle_` est réservé à celles du socle.
-const COMMANDES_APPLI: &[&str] = &["mesurer_disque", "essayer_tache_longue"];
+const COMMANDES_APPLI: &[&str] = &[
+    "etat_ancienne_version",
+    "retirer_ancienne_version",
+    "mesurer_disque",
+    "essayer_tache_longue",
+];
 
 fn main() {
     let socle = std::env::var("DEP_ARIA_COEUR_COMMANDES").unwrap_or_default();

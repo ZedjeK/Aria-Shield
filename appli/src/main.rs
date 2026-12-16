@@ -5,9 +5,14 @@
 // Pas de console derrière la fenêtre, sauf en débogage.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod ancienne;
 mod commandes;
 mod disque;
+mod reprise;
 
+use std::path::PathBuf;
+
+use aria_coeur::canal::OperationPermanente;
 use aria_coeur::fenetre::icone::EntreeMenu;
 use aria_coeur::fenetre::{self, Appli};
 use aria_coeur::identite::Identite;
@@ -32,6 +37,13 @@ const IDENTITE: Identite = Identite {
 /// l'interface). Voir socle/LISEZ-MOI.md du modèle, « Icône de notification : état et menu ».
 const MENU_ICONE: &[EntreeMenu] = &[EntreeMenu::aller_a("accueil", "Accueil")];
 
+/// La liste fermée de ce que le processus élevé sait faire (docs/FICHE.md, « Opérations du processus élevé »).
+const OPERATIONS: &[(&str, OperationPermanente)] = &[(ancienne::OPERATION, ancienne::retirer_eleve)];
+
+/// Ce que le socle ne peut pas savoir avant de ranger les fichiers de la 0.12.
+const AVERTISSEMENT_ANCIENNE: &str = "Ne relance plus la version 0.12 : elle réécrirait tes réglages à son ancien \
+     format. Quitte-la avant de ranger.";
+
 // L'état de l'icône de notification, lui, vient de l'appli : à chaque changement de son métier (un service démarre,
 // s'arrête, demande attention), elle appelle `fenetre::icone::changer`. Sans cet appel, l'icône reste délavée sur
 // « Rien d'actif », même quand l'appli travaille.
@@ -39,15 +51,27 @@ const MENU_ICONE: &[EntreeMenu] = &[EntreeMenu::aller_a("accueil", "Accueil")];
 fn main() {
     // En première ligne : les bibliothèques de Windows se chargent depuis System32 (décision 0017).
     fenetre::proteger_lancement();
-    fenetre::lancer(
-        IDENTITE,
-        Appli::new(
-            tauri::generate_context!(),
-            tauri::generate_handler![commandes::mesurer_disque, commandes::essayer_tache_longue],
-        )
-        .menu_icone(MENU_ICONE)
-        // Installée dans Program Files ; l'interface tourne sans droits (docs/FICHE.md). Les opérations du processus
-        // élevé arrivent avec le métier.
-        .elevee_en_permanence(),
-    );
+    let mut appli = Appli::new(
+        tauri::generate_context!(),
+        tauri::generate_handler![
+            commandes::etat_ancienne_version,
+            commandes::retirer_ancienne_version,
+            commandes::mesurer_disque,
+            commandes::essayer_tache_longue
+        ],
+    )
+    .menu_icone(MENU_ICONE)
+    // Installée dans Program Files ; l'interface tourne sans droits (docs/FICHE.md). Les opérations du métier
+    // s'ajoutent à la liste.
+    .elevee_en_permanence()
+    .operations_permanentes(OPERATIONS, None)
+    .ancienne_version(ancienne::restes())
+    .avertir_ancienne_version(AVERTISSEMENT_ANCIENNE)
+    // Les réglages de l'appli nomment des domaines : le diagnostic ne les recopie pas.
+    .diagnostic_sans_reglages_propres();
+    // La 0.12 gardait ses données dans le même dossier : la reprise se fait sur place.
+    if let Some(profil) = std::env::var_os("USERPROFILE") {
+        appli = appli.reprendre(PathBuf::from(profil).join(".Aria-Shield"), reprise::reprendre);
+    }
+    fenetre::lancer(IDENTITE, appli);
 }

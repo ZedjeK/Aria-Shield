@@ -8,6 +8,7 @@ sont dans `docs/releases/`.
 ### Modifié
 
 - L'appli repart sur le socle commun des applis Aria (Rust, Tauri et Svelte), à la place de Go et Wails.
+- Les réglages de la 0.12 sont repris à la première ouverture ; ses restes se retirent avec ton accord.
 
 ## 0.12.1 (2026-12-15)
 

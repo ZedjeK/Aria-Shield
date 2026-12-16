@@ -15,7 +15,8 @@
     taches,
     type Identite,
   } from 'aria-interface';
-  import { essayerTacheLongue, mesurerDisque } from '../api';
+  import { onMount } from 'svelte';
+  import { essayerTacheLongue, etatAncienneVersion, mesurerDisque, retirerAncienneVersion } from '../api';
 
   interface Props {
     identite: Identite | null;
@@ -40,6 +41,33 @@
   let essaiEnCours = $state(false);
   /** Les tâches de l'essai, en cours ou finies depuis peu (le socle les garde affichées quelques secondes). */
   const essais = $derived(Object.values(taches).filter((t) => t.libelle === 'Essai de tâche longue'));
+
+  /** La 0.12 a-t-elle encore quelque chose hors du dossier de données ? */
+  let ancienne = $state(false);
+  let retraitEnCours = $state(false);
+
+  async function relire() {
+    try {
+      ancienne = await etatAncienneVersion();
+    } catch (e) {
+      signaler(messageErreur(e), true);
+    }
+  }
+
+  onMount(() => void relire());
+
+  async function retirer() {
+    retraitEnCours = true;
+    try {
+      const faits = await retirerAncienneVersion();
+      signaler(faits.length > 0 ? `${faits.join(' ; ')}.` : 'Rien à retirer.');
+    } catch (e) {
+      signaler(messageErreur(e), true);
+    } finally {
+      retraitEnCours = false;
+      await relire();
+    }
+  }
 
   async function essayer() {
     essaiEnCours = true;
@@ -74,6 +102,18 @@
 <ASavoir>{commentaires[onglet]}</ASavoir>
 
 {#if onglet === 'apercu'}
+  {#if ancienne}
+    <Panneau titre="Restes de la version 0.12">
+      <p class="discret">
+        La 0.12 gardait sa propre copie et ses clés dans Windows, et pouvait se lancer à l'ouverture de ta session. Les
+        retirer peut demander ton accord à Windows. Tes données ne bougent pas.
+      </p>
+      <div class="actions">
+        <Bouton desactive={retraitEnCours} onclick={retirer}>Retirer la 0.12</Bouton>
+      </div>
+    </Panneau>
+  {/if}
+
   <Panneau titre="Exemple d'action" accentue>
     <p class="discret">
       Le bouton orange mesure la place libre sur le disque de ton dossier de données. Lecture seule, rien n'est écrit.
