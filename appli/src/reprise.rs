@@ -122,6 +122,13 @@ fn exceptions(valeur: &Value) -> Option<(Vec<String>, bool)> {
     Some((liste, completes))
 }
 
+/// Le réglage du fond qui montre autant de paquets qu'en comptait la 0.12 : un élément en vaut 2,2
+/// (interface\src\couloirs.ts).
+fn elements(paquets: &Value) -> Option<i64> {
+    let paquets = paquets.as_i64()?.clamp(0, 1000);
+    Some(((paquets * 10 + 11) / 22).clamp(1, 12))
+}
+
 /// Convertit le texte d'un `reglages.json` d'avant le socle. `Ok(None)` : il est déjà au format du socle.
 ///
 /// # Errors
@@ -197,11 +204,11 @@ fn convertir(texte: &str) -> Result<Option<Conversion>, &'static str> {
         if let Some(v) = c.champ(fond, "vitesse", "vitesse du fond", vitesse) {
             c.socle.fond.vitesse = v;
         }
-        // La 0.12 comptait des points (4 à 80), le socle des éléments par passage (1 à 12).
-        if fond.contains_key("minimum") || fond.contains_key("maximum") {
-            c.non_repris.push(
-                "nombre de points du fond : il ne se compte plus pareil, réglage par défaut".to_owned(),
-            );
+        if let Some(v) = c.champ(fond, "minimum", "fond : moins de paquets", elements) {
+            c.socle.fond.minimum = v;
+        }
+        if let Some(v) = c.champ(fond, "maximum", "fond : plus de paquets", elements) {
+            c.socle.fond.maximum = v;
         }
     }
     Ok(Some(c))
@@ -321,7 +328,9 @@ mod tests {
                 verrou_demarrage: true,
             }
         );
-        assert_eq!(c.repris.len(), 10);
+        // 12 paquets donnent 5 éléments ; 30 dépassent le maximum du socle.
+        assert_eq!((c.socle.fond.minimum, c.socle.fond.maximum), (5, 12));
+        assert_eq!(c.repris.len(), 12);
     }
 
     #[test]

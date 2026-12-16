@@ -1,42 +1,62 @@
 import { describe, expect, it } from 'vitest';
-import { couloir, paquet, SAS, type Passage } from './couloirs';
+import { avancer, dimensionner, nouvelleScene, paquetsVises, SAS, type Paquet, type Reglage } from './couloirs';
+import type { Niveau } from './protection';
 
-const largeur = 1000;
-/** Un passage à l'avance donnée, placé comme le socle le place. */
-function a(avance: number, hasard: Passage['hasard']): Passage {
-  return { x: avance * (largeur + 120) - 60, avance, largeur, ratio: 1, hasard };
+const reglage = (niveau: Niveau): Reglage => ({ niveau, vitesse: 'normale', minimum: 5, maximum: 12 });
+
+/** Une scène vide de 1000 × 640, sans nouvelle arrivée : `hasard` à 0,99 n'en tire aucune. */
+function scene(niveau: Niveau, ...paquets: Paquet[]) {
+  const s = nouvelleScene();
+  dimensionner(s, 1000, 640, reglage(niveau), () => 0.99);
+  s.paquets = paquets;
+  return s;
 }
-const sain = [0.9, 0, 0] as const;
-const arreteAuPremier = [0.1, 0.1, 0] as const;
-const arreteAuSecond = [0.1, 0.9, 0] as const;
 
-describe('les paquets du fond', () => {
-  it('un paquet sain traverse, quel que soit le niveau', () => {
-    expect(paquet(a(0.95, sain), 'discret')).toEqual({ etat: 'sain', x: a(0.95, sain).x });
+function rouge(x: number, auPremier: boolean): Paquet {
+  return { couloir: 0, x, teinte: 'rouge', allure: 100, vitesse: 100, auPremier, ralenti: false };
+}
+
+function jouer(s: ReturnType<typeof scene>, niveau: Niveau, secondes: number) {
+  for (let t = 0; t < secondes; t += 0.05) avancer(s, 0.05, reglage(niveau), () => 0.99);
+}
+
+const x1 = SAS[0] * 1000;
+const x2 = SAS[1] * 1000;
+
+describe('le fond « couloirs »', () => {
+  it('montre de 11 à 26 paquets avec les réglages par défaut', () => {
+    expect(paquetsVises(reglage('aucun'), 0)).toBe(11);
+    expect(paquetsVises(reglage('aucun'), 1)).toBe(26);
   });
 
-  it('un rouge éclate au premier sas fermé, puis disparaît', () => {
-    expect(paquet(a(0.45, arreteAuPremier), 'resolveur')).toMatchObject({ etat: 'eclat', x: SAS[0] * largeur });
-    expect(paquet(a(0.9, arreteAuPremier), 'resolveur')).toEqual({ etat: 'disparu' });
+  it('arrête au premier sas un rouge qu’il doit arrêter, et le compte', () => {
+    const s = scene('resolveur', rouge(x1 - 5, true));
+    jouer(s, 'resolveur', 0.2);
+    expect(s.paquets).toHaveLength(0);
+    expect(s.compteurs).toEqual([1, 0]);
   });
 
-  it('un rouge qui passe le premier sas ralentit entre les deux, puis éclate au second', () => {
-    const milieu = paquet(a(0.7, arreteAuSecond), 'discret');
-    expect(milieu.etat).toBe('quarantaine');
-    if (milieu.etat === 'quarantaine') expect(milieu.x).toBeLessThan(SAS[1] * largeur);
-    expect(paquet(a(0.9, arreteAuSecond), 'discret').etat).toBe('eclat');
+  it('ralentit un rouge en quarantaine avant de l’arrêter au second sas', () => {
+    const s = scene('discret', rouge(x2 - 100, false));
+    avancer(s, 0.05, reglage('discret'), () => 0.99);
+    expect(s.paquets[0]?.ralenti).toBe(true);
+    expect(s.paquets[0]?.vitesse).toBeLessThan(100);
+    jouer(s, 'discret', 20);
+    expect(s.compteurs).toEqual([0, 1]);
   });
 
-  it('sans second sas, il traverse', () => {
-    expect(paquet(a(0.9, arreteAuSecond), 'resolveur').etat).toBe('rouge');
+  it('sans aucun sas, un rouge sort à droite', () => {
+    const s = scene('aucun', rouge(950, true));
+    jouer(s, 'aucun', 1);
+    expect(s.paquets).toHaveLength(0);
+    expect(s.compteurs).toEqual([0, 0]);
+    expect(s.eclats.every((e) => e.fuite)).toBe(true);
   });
 
-  it('sans aucun sas, tout sort à droite', () => {
-    expect(paquet(a(0.95, arreteAuPremier), 'aucun').etat).toBe('rouge');
-  });
-
-  it('un couloir reste dans la zone, même au bord', () => {
-    expect(couloir(640, 1, 0.999).y).toBeLessThan(640);
-    expect(couloir(100, 1, 0).pas).toBe(20);
+  it('repart de zéro au compteur quand la protection change', () => {
+    const s = scene('resolveur', rouge(x1 - 5, true));
+    jouer(s, 'resolveur', 0.2);
+    avancer(s, 0.05, reglage('discret'), () => 0.99);
+    expect(s.compteurs).toEqual([0, 0]);
   });
 });

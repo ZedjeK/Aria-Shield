@@ -95,7 +95,8 @@ Tout ce qui suit est fourni par le socle : l'appli l'active ou le règle, elle n
 
 - **Réglages** : `reglages.json` porte le numéro de son format, et chaque changement de format a sa migration. La
   lecture est tolérante, champ par champ : un champ illisible reprend sa valeur par défaut, sans effacer les autres.
-  Avant de réécrire un fichier qui ne se relisait pas tel quel, l'appli le sauvegarde et le note au journal.
+  Avant de réécrire un fichier qui ne se relisait pas tel quel, ou sans numéro de format, l'appli le sauvegarde et le
+  note au journal.
 - **Restauration** : chaque sauvegarde se restaure depuis l'interface. Une restauration commence par sauvegarder
   l'état actuel, puis remet l'ancien ; elle ne supprime rien.
 - **Secrets** (jetons, mots de passe, clés) : jamais en clair dans `reglages.json`, le journal ni les sauvegardes. Au
@@ -114,9 +115,10 @@ Tout ce qui suit est fourni par le socle : l'appli l'active ou le règle, elle n
 - **Diagnostic** : la page « Journal » a un bouton « Exporter le diagnostic » qui copie dans le presse-papiers la
   version, le build, les versions de Windows et de WebView2, les réglages et les 50 dernières lignes du journal. Aucun
   secret, aucun envoi réseau ; le chemin du profil y devient `%USERPROFILE%`. Le formulaire de bug du dépôt demande ce
-  texte. Les lignes du journal y sont recopiées telles qu'écrites, même quand l'appli déclare ses réglages privés
-  (`Appli::diagnostic_sans_reglages_propres` ne masque que les réglages) : une appli n'écrit dans son journal rien
-  qui dise quelque chose de l'utilisateur (titre, phrase, nom de fichier choisi, favori).
+  texte. Les lignes du journal y sont recopiées telles qu'écrites : une appli n'écrit dans son journal rien qui dise
+  quelque chose de l'utilisateur (titre, phrase, nom de fichier choisi, favori). Quand elle déclare ses réglages
+  privés (`Appli::diagnostic_sans_reglages_propres`), le diagnostic n'en donne que les noms, le journal aussi, et
+  les lignes plus anciennes qui citent un réglage de l'appli sont masquées dans le diagnostic.
 - **Plantage** : une erreur interne (une panique) est notée au journal, avec son message et l'endroit du code, puis
   une boîte de Windows la dit avant que l'appli s'arrête : jamais une fermeture sans un mot. Un message de panique ne
   contient pas de secret, comme toute ligne du journal. De même, une fenêtre restée vide (une interface qui ne se
@@ -305,8 +307,9 @@ Ce que le socle ne fournit pas, et que l'appli fait elle-même :
 - **Il dit ce que fait l'appli.** Zone principale seulement, jamais sous le menu latéral ; panneaux opaques ; couleurs
   de la palette ; éléments tirés au hasard à chaque passage. Le fond de chaque appli est décrit dans sa fiche projet.
 - **Motif** : l'appli le donne à la fenêtre du socle (prop `motif` de `Fenetre`, type `MotifFond`) : une fonction qui
-  dessine un élément à un instant donné. Sans lui, des points traversent la zone. Les règles du fond (coupé, en pause,
-  vitesse, nombre d'éléments, tirage au hasard) restent celles du socle, les mêmes pour tous les motifs.
+  dessine un élément à un instant donné. Sans lui, des points traversent la zone. Il peut avoir un décor fixe
+  (`motif.decor`), dessiné sous les éléments. Les règles du fond (coupé, en pause, vitesse, nombre d'éléments, tirage au
+  hasard) restent celles du socle, les mêmes pour tous les motifs.
 - **Réglages obligatoires**, enregistrés dans `reglages.json` : `fond.actif`, `fond.vitesse` (lente, normale,
   rapide), `fond.minimum` et `fond.maximum`. Au premier lancement, de 2 à 5 éléments, ou ce que la fiche dit
   (`Appli::fond_par_defaut`).

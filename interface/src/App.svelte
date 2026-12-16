@@ -5,8 +5,10 @@
 -->
 <script lang="ts">
   import { Fenetre, type Famille } from 'aria-interface';
+  import SuiviFond from './composants/SuiviFond.svelte';
   import { motifCouloirs } from './couloirs';
   import { apercu } from './factice.svelte';
+  import { reglageFond } from './fond.svelte';
   import logo from './logo.svg';
   import Accueil from './pages/Accueil.svelte';
   import Fantome from './pages/Fantome.svelte';
@@ -29,12 +31,13 @@
     { titre: 'Contrôle', pages: [{ id: 'tests', titre: 'Tests' }] },
   ];
 
-  const motif = motifCouloirs(() => apercu.niveau);
+  const motif = motifCouloirs(() => ({ niveau: apercu.niveau, ...reglageFond }));
   const pastilles = $derived(pastillesDuNiveau(apercu.niveau));
 </script>
 
 <Fenetre {logo} {familles} {pastilles} {motif}>
   {#snippet contenu(page, outils)}
+    <SuiviFond {outils} />
     {#if page === 'accueil'}
       <Accueil identite={outils.identite} signaler={outils.signaler} ouvrir={(id) => void outils.ouvrir(id)} />
     {:else if page === 'resolveur'}

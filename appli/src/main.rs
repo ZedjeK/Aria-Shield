@@ -58,8 +58,8 @@ fn main() {
         ],
     )
     .menu_icone(MENU_ICONE)
-    // Les couloirs du fond : de 8 à 12 paquets par passage (docs/FICHE.md).
-    .fond_par_defaut(8, 12)
+    // Les couloirs du fond : de 11 à 26 paquets, comme la 0.12 (un élément en vaut 2,2 ; docs/FICHE.md).
+    .fond_par_defaut(5, 12)
     // Installée dans Program Files ; l'interface tourne sans droits (docs/FICHE.md). Les opérations du métier
     // s'ajoutent à la liste.
     .elevee_en_permanence()
