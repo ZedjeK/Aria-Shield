@@ -1,152 +1,102 @@
 <!--
-  Page d'exemple, à remplacer : une action de l'appli (le panneau accentué et son bouton orange, un seul par page) et
-  ce qu'elle produit, puis le dossier de données.
+  L'Accueil : le niveau de protection en grand, les moteurs (chaque ligne mène à sa page), puis le mode et son action,
+  qui s'adapte à la situation.
 -->
 <script lang="ts">
-  import {
-    ASavoir,
-    Bouton,
-    Jauge,
-    Panneau,
-    SousOnglets,
-    TacheEnCours,
-    messageErreur,
-    octetsLisibles,
-    taches,
-    type Identite,
-  } from 'aria-interface';
-  import { onMount } from 'svelte';
-  import { essayerTacheLongue, etatAncienneVersion, mesurerDisque, retirerAncienneVersion } from '../api';
+  import { Bouton, CarteChoix, Panneau, type Identite } from 'aria-interface';
+  import Exemple from '../composants/Exemple.svelte';
+  import Puce from '../composants/Puce.svelte';
+  import Restes012 from '../composants/Restes012.svelte';
+  import { PAS_ENCORE, PROFILS, apercu } from '../factice.svelte';
+  import { moteurs, titreDuNiveau } from '../protection';
 
   interface Props {
     identite: Identite | null;
-    /** Part libre du disque, mesurée ; null tant que rien n'est mesuré. */
-    fraction: number | null;
-    mesure: string;
     signaler: (texte: string, erreur?: boolean) => void;
+    ouvrir: (page: string) => void;
   }
 
-  let { identite, fraction = $bindable(), mesure = $bindable(), signaler }: Props = $props();
+  let { identite, signaler, ouvrir }: Props = $props();
 
-  const onglets = [
-    { id: 'apercu', titre: 'Aperçu' },
-    { id: 'dossier', titre: 'Dossier' },
-  ];
-  const commentaires: Record<string, string> = {
-    apercu: "Exemple à remplacer : une action de l'appli et ce qu'elle produit. Rien n'est modifié sans ton accord.",
-    dossier: "Tout ce que l'appli garde est dans ce dossier, et nulle part ailleurs.",
-  };
-  let onglet = $state('apercu');
-  let enCours = $state(false);
-  let essaiEnCours = $state(false);
-  /** Les tâches de l'essai, en cours ou finies depuis peu (le socle les garde affichées quelques secondes). */
-  const essais = $derived(Object.values(taches).filter((t) => t.libelle === 'Essai de tâche longue'));
-
-  /** La 0.12 a-t-elle encore quelque chose hors du dossier de données ? */
-  let ancienne = $state(false);
-  let retraitEnCours = $state(false);
-
-  async function relire() {
-    try {
-      ancienne = await etatAncienneVersion();
-    } catch (e) {
-      signaler(messageErreur(e), true);
-    }
-  }
-
-  onMount(() => void relire());
-
-  async function retirer() {
-    retraitEnCours = true;
-    try {
-      const faits = await retirerAncienneVersion();
-      signaler(faits.length > 0 ? `${faits.join(' ; ')}.` : 'Rien à retirer.');
-    } catch (e) {
-      signaler(messageErreur(e), true);
-    } finally {
-      retraitEnCours = false;
-      await relire();
-    }
-  }
-
-  async function essayer() {
-    essaiEnCours = true;
-    try {
-      signaler(await essayerTacheLongue());
-    } catch (e) {
-      signaler(messageErreur(e), true);
-    } finally {
-      essaiEnCours = false;
-    }
-  }
-
-  async function mesurer() {
-    enCours = true;
-    try {
-      const espace = await mesurerDisque();
-      fraction = espace.total > 0 ? espace.libre / espace.total : 0;
-      mesure = `${octetsLisibles(espace.libre)} libres sur ${octetsLisibles(espace.total)}`;
-      signaler('Mesure faite, rien n’a été écrit.');
-    } catch (e) {
-      signaler(messageErreur(e), true);
-    } finally {
-      enCours = false;
-    }
-  }
+  let mode = $state<'discret' | 'fantome'>('discret');
+  const titre = $derived(titreDuNiveau(apercu.niveau));
+  const protege = $derived(apercu.niveau === 'discret');
+  const profil = PROFILS.find((p) => p.actif);
 </script>
 
 <h1>Accueil</h1>
 {#if identite}<p class="sous-titre">{identite.promesse}</p>{/if}
+<Exemple />
+<Restes012 {signaler} />
 
-<SousOnglets {onglets} bind:actif={onglet} />
-<ASavoir>{commentaires[onglet]}</ASavoir>
+<Panneau titre="Niveau de protection">
+  <p class={['mot', apercu.niveau !== 'aucun' && 'ferme']}>{titre.mot}</p>
+  <p class="aide">{titre.explication}</p>
+</Panneau>
 
-{#if onglet === 'apercu'}
-  {#if ancienne}
-    <Panneau titre="Restes de la version 0.12">
-      <p class="discret">
-        La 0.12 gardait sa propre copie et ses clés dans Windows, et pouvait se lancer à l'ouverture de ta session. Les
-        retirer peut demander ton accord à Windows. Tes données ne bougent pas.
-      </p>
-      <div class="actions">
-        <Bouton desactive={retraitEnCours} onclick={retirer}>Retirer la 0.12</Bouton>
-      </div>
-    </Panneau>
-  {/if}
-
-  <Panneau titre="Exemple d'action" accentue>
-    <p class="discret">
-      Le bouton orange mesure la place libre sur le disque de ton dossier de données. Lecture seule, rien n'est écrit.
-    </p>
-    <Jauge etiquette="Disque" {fraction} mesure={mesure || undefined} />
-    <div class="actions">
-      <Bouton genre="principal" desactive={enCours} onclick={mesurer}>Mesurer le disque</Bouton>
-    </div>
-  </Panneau>
-
-  <Panneau titre="Essai de tâche longue">
-    <p class="discret">
-      Exemple à retirer : dix secondes de travail, pour vérifier la progression, « Annuler » et une fenêtre qui reste
-      utilisable pendant ce temps. Rien n'est écrit, sauf une ligne au journal.
-    </p>
-    {#each essais as tache (tache.id)}
-      <TacheEnCours {tache} {signaler} />
+<div class="deux">
+  <Panneau titre="Moteurs">
+    {#each moteurs(apercu.niveau) as moteur (moteur.nom)}
+      <button type="button" class="rangee moteur" onclick={() => ouvrir(moteur.page)}>
+        <span class="quoi">{moteur.nom}<small>{moteur.detail}</small></span>
+        <Puce ton={moteur.actif ? 'ok' : 'attente'} texte={moteur.actif ? 'actif' : 'au repos'} />
+      </button>
     {/each}
+  </Panneau>
+
+  <Panneau titre="Mode" accentue>
+    <CarteChoix groupe="mode" valeur="discret" titre="Discret" bind:choisie={mode}>VPN et DNS chez toi</CarteChoix>
+    <CarteChoix groupe="mode" valeur="fantome" titre="Fantôme" bind:choisie={mode}>Tout passe par Tor</CarteChoix>
+    <p class="aide">
+      {#if mode === 'fantome'}
+        {protege
+          ? 'Tor passera à travers ton VPN : ton FAI ne verra même pas Tor.'
+          : 'Active d’abord le mode Discret, pour que ton FAI ne voie pas Tor.'}
+      {:else if protege}
+        Tunnel, kill switch et DNS de Windows sont actifs. Tout revient comme avant à la désactivation.
+      {:else}
+        Résolveur, DNS de Windows, tunnel vers {profil?.nom} et kill switch, en un clic.
+      {/if}
+    </p>
     <div class="actions">
-      <Bouton desactive={essaiEnCours} onclick={essayer}>Lancer une tâche de 10 s</Bouton>
+      <Bouton genre="discret" onclick={() => signaler(PAS_ENCORE)}>Tout restaurer</Bouton>
+      {#if mode === 'fantome'}
+        <Bouton genre="principal" onclick={() => ouvrir('fantome')}>Ouvrir le mode Fantôme</Bouton>
+      {:else if protege}
+        <Bouton genre="principal" onclick={() => (apercu.niveau = 'aucun')}>Désactiver la protection</Bouton>
+      {:else}
+        <Bouton genre="principal" onclick={() => (apercu.niveau = 'discret')}>Activer la protection</Bouton>
+      {/if}
     </div>
   </Panneau>
-{:else}
-  <Panneau titre="Dossier de données">
-    <p>Réglages, journal, sauvegardes, secrets chiffrés et cache de l'interface.</p>
-    {#if identite}<p class="code discret">{identite.dossier}</p>{/if}
-  </Panneau>
-{/if}
+</div>
 
 <style>
-  .actions {
-    display: flex;
-    justify-content: flex-end;
-    margin-top: 16px;
+  .mot {
+    margin: 0;
+    color: var(--texte-2);
+    font-size: 40px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+  }
+
+  .mot.ferme {
+    color: var(--cyan);
+  }
+
+  .moteur {
+    width: 100%;
+    background: none;
+    border-width: 0 0 1px;
+    border-style: solid;
+    border-color: var(--ligne);
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+
+  .moteur:hover .quoi {
+    color: var(--cyan);
   }
 </style>

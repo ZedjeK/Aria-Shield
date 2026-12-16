@@ -2,5 +2,6 @@
 // la vue de la fenêtre : celle de l'appli (App.svelte) dans la fenêtre principale, la sienne dans les autres.
 import { demarrer } from 'aria-interface';
 import App from './App.svelte';
+import './pages.css';
 
 export default demarrer(App);

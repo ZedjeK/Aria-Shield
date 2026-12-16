@@ -4,8 +4,6 @@
   "windows": ["principale"],
   "permissions": [
     "allow-etat-ancienne-version",
-    "allow-retirer-ancienne-version",
-    "allow-mesurer-disque",
-    "allow-essayer-tache-longue"
+    "allow-retirer-ancienne-version"
   ]
 }

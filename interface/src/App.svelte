@@ -1,45 +1,53 @@
 <!--
   La fenêtre d'Aria Shield : le socle (Fenetre) apporte le menu latéral, le décor, la barre de titre, le bandeau
-  de mise à jour, le Journal et les Paramètres ; l'appli donne son logo, ses familles de pages, ses pastilles d'état
-  et ses pages.
+  de mise à jour, le Journal et les Paramètres ; l'appli donne son logo, ses pages, ses pastilles d'état, ses réglages
+  et le motif de son fond.
 -->
 <script lang="ts">
-  import { Fenetre, type Famille, type MotifFond, type Pastille } from 'aria-interface';
+  import { Fenetre, type Famille } from 'aria-interface';
+  import { motifCouloirs } from './couloirs';
+  import { apercu } from './factice.svelte';
   import logo from './logo.svg';
   import Accueil from './pages/Accueil.svelte';
+  import Fantome from './pages/Fantome.svelte';
+  import ReglagesShield from './pages/ReglagesShield.svelte';
+  import Resolveur from './pages/Resolveur.svelte';
+  import Tests from './pages/Tests.svelte';
+  import Vpn from './pages/Vpn.svelte';
+  import { pastillesDuNiveau } from './protection';
 
-  // Les familles des pages du travail de l'appli. À adapter.
-  const familles: Famille[] = [{ titre: 'Travail', pages: [{ id: 'accueil', titre: 'Accueil' }] }];
-
-  /** Part libre du disque, mesurée par la page d'accueil ; null tant que rien n'est mesuré. */
-  let fraction = $state<number | null>(null);
-  let mesure = $state('');
-
-  // Le fond animé dit ce que fait l'appli : à remplacer par le motif de la fiche (docs/FICHE.md, ligne « Fond
-  // animé »). Exemple : un dé qui roule à travers la zone. Voir socle/LISEZ-MOI.md du modèle, « Motif du fond animé ».
-  const motif: MotifFond = ({ contexte, x, y, taille, avance, couleur, ratio, hasard }) => {
-    const cote = taille * 4;
-    contexte.translate(x, y);
-    contexte.rotate(hasard.angle + hasard.sens * avance * Math.PI * 4);
-    contexte.globalAlpha = 0.5;
-    contexte.strokeStyle = couleur;
-    contexte.lineWidth = ratio;
-    contexte.strokeRect(-cote / 2, -cote / 2, cote, cote);
-  };
-
-  const pastilles: Pastille[] = $derived([
+  const familles: Famille[] = [
     {
-      nom: 'Disque',
-      detail: fraction === null ? 'à tester' : `${Math.round(fraction * 100)} % libre`,
-      ton: fraction === null ? 'repos' : fraction < 0.1 ? 'attention' : 'actif',
+      titre: 'Protection',
+      pages: [
+        { id: 'accueil', titre: 'Accueil' },
+        { id: 'resolveur', titre: 'Résolveur DNS' },
+        { id: 'vpn', titre: 'VPN' },
+        { id: 'fantome', titre: 'Mode Fantôme' },
+      ],
     },
-  ]);
+    { titre: 'Contrôle', pages: [{ id: 'tests', titre: 'Tests' }] },
+  ];
+
+  const motif = motifCouloirs(() => apercu.niveau);
+  const pastilles = $derived(pastillesDuNiveau(apercu.niveau));
 </script>
 
 <Fenetre {logo} {familles} {pastilles} {motif}>
   {#snippet contenu(page, outils)}
     {#if page === 'accueil'}
-      <Accueil identite={outils.identite} bind:fraction bind:mesure signaler={outils.signaler} />
+      <Accueil identite={outils.identite} signaler={outils.signaler} ouvrir={(id) => void outils.ouvrir(id)} />
+    {:else if page === 'resolveur'}
+      <Resolveur signaler={outils.signaler} />
+    {:else if page === 'vpn'}
+      <Vpn signaler={outils.signaler} />
+    {:else if page === 'fantome'}
+      <Fantome signaler={outils.signaler} />
+    {:else if page === 'tests'}
+      <Tests signaler={outils.signaler} />
     {/if}
+  {/snippet}
+  {#snippet parametres(reglages)}
+    <ReglagesShield {reglages} />
   {/snippet}
 </Fenetre>

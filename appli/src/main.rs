@@ -7,7 +7,6 @@
 
 mod ancienne;
 mod commandes;
-mod disque;
 mod reprise;
 
 use std::path::PathBuf;
@@ -55,12 +54,12 @@ fn main() {
         tauri::generate_context!(),
         tauri::generate_handler![
             commandes::etat_ancienne_version,
-            commandes::retirer_ancienne_version,
-            commandes::mesurer_disque,
-            commandes::essayer_tache_longue
+            commandes::retirer_ancienne_version
         ],
     )
     .menu_icone(MENU_ICONE)
+    // Les couloirs du fond : de 8 à 12 paquets par passage (docs/FICHE.md).
+    .fond_par_defaut(8, 12)
     // Installée dans Program Files ; l'interface tourne sans droits (docs/FICHE.md). Les opérations du métier
     // s'ajoutent à la liste.
     .elevee_en_permanence()
