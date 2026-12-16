@@ -33,10 +33,6 @@ concurrency:
 
 jobs:
   monter:
-    # <!-- MODELE:debut -->
-    # Dans le dépôt modèle lui-même : le socle est sur place, rien à monter. Ce bloc disparaît des applis.
-    if: github.repository != 'ZedjeK/Aria-Modele'
-    # <!-- MODELE:fin -->
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:

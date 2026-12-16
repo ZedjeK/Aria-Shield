@@ -1,3 +1,22 @@
-﻿# Affiche la version sur sa dernière ligne, sans le « v ».
-# Fichier du dépôt modèle : la stack choisie le remplace par le sien, qui lit son unique fichier de version.
-'0.0.0'
+﻿# Affiche la version sur sa dernière ligne, sans le « v ». Elle vit dans [workspace.package] de Cargo.toml, et nulle
+# part ailleurs. Forme : X.Y.Z, ou X.Y.Z-essai.N pour une version d'essai (préversion, décision 0014).
+Set-StrictMode -Version Latest
+$ErrorActionPreference = 'Stop'
+
+$cargo = Join-Path (Split-Path -Parent $PSScriptRoot) 'Cargo.toml'
+$dansLaSection = $false
+$version = $null
+foreach ($ligne in Get-Content -LiteralPath $cargo -Encoding UTF8) {
+    if ($ligne -match '^\s*\[([^\]]+)\]\s*$') {
+        $dansLaSection = ($Matches[1].Trim() -eq 'workspace.package')
+        continue
+    }
+    if ($dansLaSection -and $ligne -match '^\s*version\s*=\s*"([^"]*)"') {
+        $version = $Matches[1]
+        break
+    }
+}
+if (-not $version -or $version -notmatch '^\d+\.\d+\.\d+(-essai\.[1-9]\d*)?$') {
+    throw "Version introuvable ou mal formée dans [workspace.package] de Cargo.toml (attendu : X.Y.Z, ou X.Y.Z-essai.N)."
+}
+$version

@@ -1,6 +1,0 @@
-{
-  "identifier": "socle-raccourcis",
-  "description": "Module « Raccourcis clavier globaux » : lire les raccourcis de l'appli et en changer un dans les Paramètres. Ajoutée seulement avec la fonction raccourcis.",
-  "windows": ["principale"],
-  "permissions": ["allow-socle-lire-raccourcis", "allow-socle-regler-raccourci"]
-}

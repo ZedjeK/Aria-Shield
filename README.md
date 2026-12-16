@@ -1,57 +1,27 @@
-<!-- MODELE:debut -->
-> **Ce dépôt est le modèle des applis Aria.** Il ne se lance pas tel quel.
-> Crée ton appli avec « Use this template », clone-la, puis lance `.\init.ps1`
-> dans le dossier du clone : le script demande le nom, la stack, la promesse,
-> le symbole de sa cartouche, si l'appli sert en arrière-plan et son port local
-> s'il y en a un, remplit tout et se supprime.
->
-> Une stack : `rust-tauri` (Rust, Tauri 2, Svelte 5 en TypeScript). Elle tient
-> tout le contrat des applis Aria (dossier de données, journal, secrets chiffrés,
-> icône de notification, démarrage avec Windows, installation et désinstallation,
-> sauvegardes, mises à jour vérifiées ; une appli qui exige les droits
-> administrateur garde son interface sans droits), et son interface suit celle d'Aria Studio et d'Aria Cockpit.
-> Le détail est dans [stacks/LISEZ-MOI.md](stacks/LISEZ-MOI.md). Pour construire :
-> Rust (rustup) et Node.js 24 (version exacte dans `stacks/rust-tauri/.node-version`).
->
-> Le socle partagé, dans `socle/`, n'est pas copié dans l'appli : elle le reçoit
-> par une dépendance épinglée sur le tag de la version du modèle (décision 0007),
-> et une PR de montée par semaine le met à jour.
->
-> Le modèle fournit aussi les outils communs de `tools/` : protéger le dépôt,
-> préparer une version, contrôler puis publier son brouillon, essayer un exe dans
-> un profil jetable. Ce qui change d'une version à l'autre est dans
-> [docs/MODELE-JOURNAL.md](docs/MODELE-JOURNAL.md).
->
-> Le contrat des applis Aria, [docs/CONTRAT.md](docs/CONTRAT.md), fait foi : en
-> cas de doute, c'est lui qui tranche, pour le modèle comme pour chaque appli.
->
-> Ce qui suit est le squelette du README de la future appli.
-
-<!-- MODELE:fin -->
 <p align="center">
   <img src="docs/logo.png" width="160"
-    alt="Logo d'Aria {{NOM}} : le A néon de la famille Aria dans sa cartouche, avec {{SYMBOLE}} orange">
+    alt="Logo d'Aria Shield : le A néon de la famille Aria dans sa cartouche, avec un oeil orange">
 </p>
 
-<h1 align="center">Aria {{NOM}}</h1>
+<h1 align="center">Aria Shield</h1>
 
 <p align="center">
-  <strong>{{PROMESSE}}</strong>
+  <strong>Naviguer discrètement en un clic : un résolveur DNS à toi, un VPN avec kill switch et Tor Browser, dans une seule appli.</strong>
 </p>
 
 <p align="center">
-  <a href="https://github.com/ZedjeK/Aria-{{NOM}}/releases/latest">
-    <img src="https://img.shields.io/github/v/release/ZedjeK/Aria-{{NOM}}?label=version&color=f28c28" alt="Dernière version">
+  <a href="https://github.com/ZedjeK/Aria-Shield/releases/latest">
+    <img src="https://img.shields.io/github/v/release/ZedjeK/Aria-Shield?label=version&color=f28c28" alt="Dernière version">
   </a>
   <img src="https://img.shields.io/badge/Windows-10%20%7C%2011%20x64-0078d4" alt="Windows 10 ou 11, 64 bits">
   <img src="https://img.shields.io/badge/t%C3%A9l%C3%A9m%C3%A9trie-aucune-2ea44f" alt="Aucune télémétrie">
   <a href="LICENSE">
-    <img src="https://img.shields.io/github/license/ZedjeK/Aria-{{NOM}}?label=licence&color=5b7cfa" alt="Licence MIT">
+    <img src="https://img.shields.io/github/license/ZedjeK/Aria-Shield?label=licence&color=5b7cfa" alt="Licence MIT">
   </a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/ZedjeK/Aria-{{NOM}}/releases/latest"><strong>Télécharger la dernière version</strong></a>
+  <a href="https://github.com/ZedjeK/Aria-Shield/releases/latest"><strong>Télécharger la dernière version</strong></a>
   · <a href="#installation">Installation</a>
   · <a href="#limites-à-connaître">Limites à connaître</a>
 </p>
@@ -62,7 +32,7 @@
   (recette, « Avant le tag »).
 
 <p align="center">
-  <img src="docs/capture.png" width="900" alt="Aria {{NOM}} : ce que montre la capture, en une ou deux phrases">
+  <img src="docs/capture.png" width="900" alt="Aria Shield : ce que montre la capture, en une ou deux phrases">
 </p>
 -->
 
@@ -83,14 +53,14 @@ manque, voir « Si ça ne marche pas »). Droits, ports et matériel nécessaire
 
 ## Installation
 
-1. Télécharge `Aria-{{NOM}}-<version>.zip` depuis la page des versions.
+1. Télécharge `Aria-Shield-<version>.zip` depuis la page des versions.
 2. Décompresse d'abord le zip en entier : clic droit, « Extraire tout ».
    Lancé depuis l'aperçu du zip dans l'Explorateur, l'exe ne s'installe pas : il
    te demande de décompresser d'abord.
-3. Lance `Aria-{{NOM}}.exe` depuis le dossier obtenu. L'appli s'installe avant
+3. Lance `Aria-Shield.exe` depuis le dossier obtenu. L'appli s'installe avant
    de s'ouvrir :
    - **Installer** range l'exe et ses fichiers dans
-     `%USERPROFILE%\.Aria-{{NOM}}\programme`, garde la version précédente, puis
+     `%USERPROFILE%\.Aria-Shield\programme`, garde la version précédente, puis
      relance l'appli depuis là. La case « Créer un raccourci sur le Bureau »,
      décochée d'office, ajoute un raccourci sur ton Bureau seulement ; un
      raccourci du même nom qui pointe vers un autre programme reste tel quel.
@@ -119,7 +89,7 @@ Si Windows ou ton antivirus bloque l'exe, voir « Si ça ne marche pas ».
   `.sha256` publié avec la version, et `gh attestation verify` confirme sa
   provenance (voir les notes de version). Restaure-le ensuite depuis la
   quarantaine, et signale le faux positif à l'éditeur de ton antivirus.
-- **« Aria {{NOM}} doit d'abord être décompressé »** : l'exe a été lancé depuis
+- **« Aria Shield doit d'abord être décompressé »** : l'exe a été lancé depuis
   l'aperçu du zip, et l'Explorateur n'en a extrait que l'exe, sans les fichiers
   livrés à côté de lui. Ferme le message, décompresse le zip en entier (clic
   droit, « Extraire tout »), puis lance l'exe du dossier obtenu.
@@ -142,7 +112,7 @@ Section optionnelle : supprime-la si elle reste vide.
 
 ## Où sont tes données
 
-Tout est dans `%USERPROFILE%\.Aria-{{NOM}}` :
+Tout est dans `%USERPROFILE%\.Aria-Shield` :
 
 - `reglages.json` : tes réglages ;
 - `journal.json` : les 500 dernières opérations ;
@@ -169,7 +139,7 @@ retire tout ce que l'appli a écrit hors de son dossier de données :
   y as ajouté toi-même reste. Pour cela, l'appli laisse une copie de son exe
   dans `cache\` : elle part avec le dossier de données.
 
-Tes données restent dans `%USERPROFILE%\.Aria-{{NOM}}`, et l'appli te dit où
+Tes données restent dans `%USERPROFILE%\.Aria-Shield`, et l'appli te dit où
 elles sont : pour tout effacer, supprime ce dossier une fois l'appli fermée.
 
 Avec une version qui n'a pas encore ce bouton : décoche d'abord « Démarrer avec

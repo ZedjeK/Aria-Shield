@@ -3,14 +3,14 @@
 Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by
 [SignPath Foundation](https://signpath.org).
 
-L'exe d'Aria {{NOM}} est signé par Authenticode, avec un certificat de la SignPath Foundation, une fois l'appli
+L'exe d'Aria Shield est signé par Authenticode, avec un certificat de la SignPath Foundation, une fois l'appli
 acceptée par la fondation. Windows affiche alors « SignPath Foundation » comme éditeur. Tant que la signature n'est pas
 active pour cette appli, l'exe n'est pas signé et Windows peut afficher un avertissement au premier lancement : voir
 « Si ça ne marche pas » dans le [README](../README.md).
 
 ## Ce qui est signé
 
-- Seulement `Aria-{{NOM}}.exe`, construit par le workflow `Release` de ce dépôt sur les machines de GitHub, depuis le
+- Seulement `Aria-Shield.exe`, construit par le workflow `Release` de ce dépôt sur les machines de GitHub, depuis le
   code source du tag de la version (jamais sur un essai à blanc). Aucun exe construit sur un poste n'est signé.
 - La signature est faite avant le zip, son empreinte SHA-256 et l'attestation de provenance : les trois portent sur
   l'exe signé.
@@ -28,7 +28,7 @@ Chaque membre de l'équipe utilise l'authentification à plusieurs facteurs sur 
 
 ## Vie privée (privacy policy)
 
-Aria {{NOM}} n'envoie aucune donnée à son auteur ni à un tiers : aucune télémétrie. Ses connexions sortantes sont
+Aria Shield n'envoie aucune donnée à son auteur ni à un tiers : aucune télémétrie. Ses connexions sortantes sont
 listées une à une dans [docs/FICHE.md](FICHE.md) et dans le README ; pour toute appli de la famille :
 
 - au lancement, une requête à `api.github.com` pour chercher une nouvelle version : elle ne transmet que le nom et la

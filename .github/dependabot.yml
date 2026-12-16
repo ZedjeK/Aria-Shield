@@ -14,49 +14,30 @@ updates:
     groups:
       mises-a-jour-mineures:
         update-types: ["minor", "patch"]
-  # <<STACK:dependabot>>
-  # <!-- MODELE:debut -->
-  # Dépôt modèle seulement : les dépendances du socle (socle\) et des squelettes (stacks\). init.ps1 retire ces blocs
-  # dans l'appli créée, qui garde celui de sa stack. Les actions recopiées dans les _socle\outils*.txt ne sont pas lues par Dependabot :
-  # tools\tester.ps1 vérifie qu'elles gardent le SHA des workflows.
   - package-ecosystem: "cargo"
-    directory: "/socle/coeur"
+    directory: "/"
     schedule:
       interval: "weekly"
     cooldown:
       default-days: 7
     open-pull-requests-limit: 5
+    # Le socle (aria-coeur, par le tag du dépôt modèle) se monte avec le paquet de l'interface, par le workflow
+    # « Monter le socle » : jamais seul.
+    ignore:
+      - dependency-name: "aria-coeur"
     groups:
-      socle-cargo-mineures:
-        update-types: ["minor", "patch"]
-  - package-ecosystem: "cargo"
-    directory: "/stacks/rust-tauri"
-    schedule:
-      interval: "weekly"
-    cooldown:
-      default-days: 7
-    open-pull-requests-limit: 5
-    groups:
-      squelette-cargo-mineures:
+      cargo-mineures:
         update-types: ["minor", "patch"]
   - package-ecosystem: "npm"
-    directory: "/socle/interface"
+    directory: "/interface"
     schedule:
       interval: "weekly"
     cooldown:
       default-days: 7
     open-pull-requests-limit: 5
+    # Le paquet du socle se monte avec la crate, par le workflow « Monter le socle ».
+    ignore:
+      - dependency-name: "aria-interface"
     groups:
-      socle-npm-mineures:
+      npm-mineures:
         update-types: ["minor", "patch"]
-  - package-ecosystem: "npm"
-    directory: "/stacks/rust-tauri/interface"
-    schedule:
-      interval: "weekly"
-    cooldown:
-      default-days: 7
-    open-pull-requests-limit: 5
-    groups:
-      squelette-npm-mineures:
-        update-types: ["minor", "patch"]
-  # <!-- MODELE:fin -->

@@ -6,12 +6,9 @@
 *.syso
 node_modules/
 dist/
-# <!-- MODELE:debut -->
-# Dépôt modèle seulement : ce que compilent les squelettes quand on les essaie sur place.
-stacks/*/target/
-stacks/*/appli/gen/
-socle/*/target/
-socle/interface/rendu/captures/
-# <!-- MODELE:fin -->
 
-# <<STACK:gitignore>>
+# Rust et Tauri
+target/
+appli/gen/
+# Permissions écrites par tauri-build à chaque compilation
+appli/permissions/

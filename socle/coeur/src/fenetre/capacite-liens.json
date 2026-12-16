@@ -1,6 +1,0 @@
-{
-  "identifier": "socle-liens",
-  "description": "Module « Liens » : l'interface demande d'ouvrir dans le navigateur une page HTTPS d'un hôte déclaré par l'appli. Ajoutée seulement avec la fonction liens.",
-  "windows": ["principale"],
-  "permissions": ["allow-socle-ouvrir-lien"]
-}

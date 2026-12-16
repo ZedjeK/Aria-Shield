@@ -24,7 +24,7 @@
 # « true », et jamais sur un essai à blanc. Pour l'activer, une fois l'appli acceptée par la fondation : les variables
 # SIGNPATH_ORGANISATION, SIGNPATH_PROJET, SIGNPATH_POLITIQUE, le secret SIGNPATH_JETON_API (rôle d'envoi seulement),
 # une configuration d'artefact par défaut dans SignPath qui signe l'exe à la racine du zip envoyé
-# (<zip-file><pe-file path="Aria-{{NOM}}.exe" /></zip-file>), puis SIGNPATH_ACTIF à « true » ; et dans le README, le
+# (<zip-file><pe-file path="Aria-Shield.exe" /></zip-file>), puis SIGNPATH_ACTIF à « true » ; et dans le README, le
 # paragraphe sur l'avertissement de Windows (l'exe n'est plus « non signé »). Voir docs/POLITIQUE-SIGNATURE.md.
 #
 # Essai à blanc, sans tag : « build » tourne sur main, liste ce qui manque encore pour sortir la version de
@@ -50,11 +50,6 @@ defaults:
 
 jobs:
   build:
-    # <!-- MODELE:debut -->
-    # Dans le dépôt modèle lui-même : ni exe ni version d'appli à construire. Ses versions se publient à la main
-    # (gh release create) ; ce bloc disparaît des applis créées par init.ps1.
-    if: github.repository != 'ZedjeK/Aria-Modele'
-    # <!-- MODELE:fin -->
     runs-on: windows-latest
     # 30 minutes de build, plus au plus 30 minutes d'attente de la signature (approbation dans SignPath).
     timeout-minutes: 60
@@ -80,7 +75,22 @@ jobs:
           }
 
       # Les outils de la stack, sans aucun cache : une release se construit à partir d'un état propre.
-      # <<STACK:outils-release>>
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          # Version exacte de Node.js dans .node-version : à monter à la main, par une PR, comme rust-toolchain.toml
+          # (Dependabot ne le suit pas).
+          node-version-file: .node-version
+          # Aucun cache dans une release : elle se construit à partir d'un état propre.
+          package-manager-cache: false
+
+      - name: Rust (la version de rust-toolchain.toml)
+        run: rustup toolchain install
+
+      # cargo-deny (tools\tester.ps1, deny.toml) et cargo-about (tools\licences-rust.ps1), à des versions exactes,
+      # binaires vérifiés par l'action : à monter à la main, par une PR (Dependabot ne suit que l'action).
+      - uses: taiki-e/install-action@073e1fd0bc889c9aee68dbaaa927cde1b5653a83 # v2.90.11
+        with:
+          tool: cargo-deny@0.20.2,cargo-about@0.9.3
 
       - name: Le tag est celui de la version
         if: github.event_name == 'push'
@@ -115,7 +125,7 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: exe-a-signer
-          path: .work/sortie/Aria-{{NOM}}.exe
+          path: .work/sortie/Aria-Shield.exe
           include-hidden-files: true # .work commence par un point
           if-no-files-found: error
           retention-days: 1
@@ -137,12 +147,12 @@ jobs:
       - name: L'exe signé remplace l'exe construit
         if: github.event_name == 'push' && vars.SIGNPATH_ACTIF == 'true'
         run: |
-          $signe = '.work/signe/Aria-{{NOM}}.exe'
-          if (-not (Test-Path -LiteralPath $signe)) { throw "SignPath n'a pas rendu Aria-{{NOM}}.exe : aucune release." }
+          $signe = '.work/signe/Aria-Shield.exe'
+          if (-not (Test-Path -LiteralPath $signe)) { throw "SignPath n'a pas rendu Aria-Shield.exe : aucune release." }
           $signature = Get-AuthenticodeSignature -LiteralPath $signe
           if ($signature.Status -ne 'Valid') { throw "La signature de l'exe n'est pas valide ($($signature.Status)) : aucune release." }
           Write-Host "Exe signé ; certificat : $($signature.SignerCertificate.Subject)"
-          Copy-Item -LiteralPath $signe -Destination '.work/sortie/Aria-{{NOM}}.exe' -Force
+          Copy-Item -LiteralPath $signe -Destination '.work/sortie/Aria-Shield.exe' -Force
 
       - name: Zip, empreinte et BUILDINFO
         run: ./tools/empaqueter.ps1
@@ -187,11 +197,11 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           $version = $env:GITHUB_REF_NAME.TrimStart("v")
-          $zip = "release/Aria-{{NOM}}-$version.zip"
+          $zip = "release/Aria-Shield-$version.zip"
           $notes = "docs/releases/$env:GITHUB_REF_NAME.md"
           if (-not (Test-Path $notes)) { throw "$notes est introuvable : aucune release sans notes de version." }
           $options = @('--draft', '--verify-tag')
           # Une version d'essai (vX.Y.Z-essai.N, décision 0014) est une préversion : jamais « latest », jamais proposée
           # en mise à jour à une version publiée.
           if ($env:GITHUB_REF_NAME -match '-essai\.[1-9]\d*$') { $options += '--prerelease' }
-          gh release create $env:GITHUB_REF_NAME $zip "$zip.sha256" @options --title "Aria {{NOM}} $version" --notes-file $notes
+          gh release create $env:GITHUB_REF_NAME $zip "$zip.sha256" @options --title "Aria Shield $version" --notes-file $notes
