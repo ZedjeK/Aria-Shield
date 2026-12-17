@@ -1,10 +1,10 @@
 <!-- Le mode Fantôme : Tor Browser, et comment s'en servir sans se faire reconnaître. -->
 <script lang="ts">
   import { Bouton, Panneau } from 'aria-interface';
-  import Exemple from '../composants/Exemple.svelte';
+  import { onMount } from 'svelte';
   import Puce from '../composants/Puce.svelte';
-  import { PAS_ENCORE } from '../factice.svelte';
   import { situation } from '../situation.svelte';
+  import { chercher, lireTor, mettreAJour, ouvrirTor, tor } from '../tor.svelte';
 
   interface Props {
     signaler: (texte: string, erreur?: boolean) => void;
@@ -12,19 +12,43 @@
 
   let { signaler }: Props = $props();
   const protege = $derived(situation.niveau === 'discret');
-  const pasEncore = () => signaler(PAS_ENCORE);
+  const installee = $derived(tor.etat?.installee ?? null);
+
+  onMount(() => void lireTor());
 </script>
 
 <h1>Mode Fantôme</h1>
 <p class="sous-titre">Tor Browser fait rebondir ta navigation sur trois relais : aucun site ne peut la relier à ton IP.</p>
-<Exemple />
 
 <div class="deux">
   <Panneau titre="Tor Browser" accentue>
-    <p class="aide">Version 15.0.24, extraite au premier lancement. Les mises à jour sont proposées, jamais imposées.</p>
+    <div class="rangee">
+      <span class="quoi">
+        Version
+        <small>{installee ?? `${tor.etat?.livree ?? '…'}, installée au premier lancement`}</small>
+      </span>
+      {#if tor.nouvelle}
+        <Puce ton="alerte" texte={`${tor.nouvelle} disponible`} />
+      {:else}
+        <Puce ton={installee ? 'ok' : 'attente'} texte={installee ? (tor.etat?.enMarche ? 'en marche' : 'prêt') : 'à installer'} />
+      {/if}
+    </div>
+    <p class="aide">
+      {tor.occupe || 'La signature de chaque installeur est vérifiée avant de l’exécuter. Les mises à jour sont proposées, jamais imposées.'}
+    </p>
     <div class="actions">
-      <Bouton genre="discret" onclick={pasEncore}>Vérifier les mises à jour</Bouton>
-      <Bouton genre="principal" onclick={pasEncore}>Lancer Tor Browser</Bouton>
+      {#if tor.nouvelle}
+        <Bouton genre="secondaire" desactive={tor.occupe !== ''} onclick={() => void mettreAJour(signaler)}>
+          Mettre à jour
+        </Bouton>
+      {:else}
+        <Bouton genre="discret" desactive={tor.occupe !== ''} onclick={() => void chercher(signaler)}>
+          Vérifier les mises à jour
+        </Bouton>
+      {/if}
+      <Bouton genre="principal" desactive={tor.occupe !== ''} onclick={() => void ouvrirTor(signaler)}>
+        Lancer Tor Browser
+      </Bouton>
     </div>
   </Panneau>
   <Panneau titre="Pour bien l’utiliser">

@@ -171,3 +171,23 @@ export const enregistrerVerrou = (oui: boolean): Promise<ReglagesShield> =>
 
 /** Pose ou retire le verrou selon le réglage enregistré (accord de Windows au besoin). */
 export const appliquerVerrou = (): Promise<void> => invoke<void>('appliquer_verrou');
+
+export interface EtatTor {
+  installee: string | null;
+  /** La version livrée avec l'appli. */
+  livree: string;
+  enMarche: boolean;
+}
+
+export const etatTor = (): Promise<EtatTor> => invoke<EtatTor>('etat_tor');
+
+/** Installe le Tor Browser livré avec l'appli, après vérification de sa signature. */
+export const installerTor = (): Promise<void> => invoke<void>('installer_tor');
+
+/** La version plus récente, s'il y en a une ; au lancement, seulement si la recherche de mises à jour est activée. */
+export const verifierTor = (auLancement: boolean): Promise<{ version: string } | null> =>
+  invoke<{ version: string } | null>('verifier_tor', { auLancement });
+
+export const mettreAJourTor = (): Promise<void> => invoke<void>('mettre_a_jour_tor');
+
+export const lancerTor = (): Promise<void> => invoke<void>('lancer_tor');

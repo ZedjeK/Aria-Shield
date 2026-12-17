@@ -11,6 +11,7 @@
   import { demarrerResolveur } from '../api';
   import { moteurs, titreDuNiveau } from '../protection';
   import { activer, changer, desactiver, situation } from '../situation.svelte';
+  import { mettreAJour, tor } from '../tor.svelte';
 
   interface Props {
     identite: Identite | null;
@@ -31,6 +32,18 @@
 <h1>Accueil</h1>
 {#if identite}<p class="sous-titre">{identite.promesse}</p>{/if}
 <Restes012 {signaler} />
+
+{#if tor.nouvelle}
+  <Panneau titre="Tor Browser">
+    <p class="aide">{tor.occupe || `La version ${tor.nouvelle} est disponible.`}</p>
+    <div class="actions">
+      <Bouton genre="discret" onclick={() => (tor.nouvelle = null)}>Plus tard</Bouton>
+      <Bouton genre="secondaire" desactive={tor.occupe !== ''} onclick={() => void mettreAJour(signaler)}>
+        Mettre à jour
+      </Bouton>
+    </div>
+  </Panneau>
+{/if}
 
 {#if situation.aReprendre !== 'aucune' && situation.niveau === 'aucun'}
   <Panneau titre="Reprendre ta protection">

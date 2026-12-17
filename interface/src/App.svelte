@@ -18,6 +18,7 @@
   import Vpn from './pages/Vpn.svelte';
   import { pastillesDuNiveau } from './protection';
   import { relire, reprendre, situation } from './situation.svelte';
+  import { chercherAuLancement } from './tor.svelte';
 
   const familles: Famille[] = [
     {
@@ -38,6 +39,7 @@
   // L'état vient du processus élevé : relu toutes les deux secondes tant que la fenêtre se voit.
   onMount(() => {
     void reprendre();
+    void chercherAuLancement();
     void relire();
     const minuterie = setInterval(() => {
       if (!document.hidden) void relire();

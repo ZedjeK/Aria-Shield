@@ -18,6 +18,7 @@ mod resolveur;
 mod secours;
 mod suivi;
 mod systeme;
+mod tor;
 mod tunnel;
 mod verifications;
 
@@ -127,12 +128,21 @@ fn main() {
             commandes::enregistrer_blocage,
             commandes::retenir_protection,
             commandes::enregistrer_verrou,
-            commandes::appliquer_verrou
+            commandes::appliquer_verrou,
+            commandes::etat_tor,
+            commandes::installer_tor,
+            commandes::verifier_tor,
+            commandes::mettre_a_jour_tor,
+            commandes::lancer_tor
         ],
     )
     .menu_icone(MENU_ICONE)
     .sur_menu(commandes::geste_du_menu)
-    .preparer(|constructeur| constructeur.manage(suivi::Suivi::default()))
+    .preparer(|constructeur| {
+        constructeur
+            .manage(suivi::Suivi::default())
+            .manage(commandes::TorOccupe::default())
+    })
     .empecher_mise_a_jour(|app| {
         app.try_state::<suivi::Suivi>()
             .is_some_and(|s| s.protege())

@@ -155,6 +155,15 @@ LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING
 NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
 SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
+Tor Browser
+-----------
+
+Tor Browser 15.0.24 (Tor Project) : installeur livré à côté de l'exe
+  Source       : https://dist.torproject.org/ ou https://archive.torproject.org/
+  Licence      : MPL 2.0 pour Tor Browser, BSD pour Tor ; les textes sont installés avec lui
+  Vérification : signature PGP (EF6E286DDA85EA2A4BA7DE684E2C6E8793298290), revue avant chaque exécution ;
+                 SHA-256 a549824c31dd9ee8143ecc6bc97b8f2d5fd5cba8b13f528f1444a0b769758c6c
+
 Code porté
 ----------
 
@@ -209,7 +218,7 @@ Crates Rust compilées dans l'exe (dont Tauri : tauri, wry, tao…)
                  origine contrôlées par cargo deny (deny.toml) à chaque passage des tests
 
 [généré par tools\licences-rust.ps1 : ne pas modifier à la main]
-Cargo.lock (SHA-256, fins de ligne LF) : aafdc7ad384f32fd510e5ae5e9ecaed65e2af0d2b547fd5086e4852c89cb2eab
+Cargo.lock (SHA-256, fins de ligne LF) : 2d6e7746969135526245c2a4f8e22226d785f94ec0403bfc1cb84b08e2a14e1c
 
 adler2 2.0.1
   Source  : https://github.com/oyvindln/adler2
@@ -639,6 +648,9 @@ serialize-to-javascript-impl 0.1.2
   Licence : MIT OR Apache-2.0
 servo_arc 0.4.3
   Source  : https://github.com/servo/stylo
+  Licence : MIT OR Apache-2.0
+sha1 0.11.0
+  Source  : https://github.com/RustCrypto/hashes
   Licence : MIT OR Apache-2.0
 sha2 0.11.1
   Source  : https://github.com/RustCrypto/hashes
@@ -2088,7 +2100,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 
-MIT License, pour : sha2 0.11.1
+MIT License, pour : sha1 0.11.0, sha2 0.11.1
 
 Copyright (c) 2016-2026 The RustCrypto Project Developers
 Copyright (c) 2016 Artyom Pavlov

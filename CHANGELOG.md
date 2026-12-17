@@ -16,6 +16,7 @@ sont dans `docs/releases/`.
 - Le résolveur Unbound et le pilote WireGuard sont livrés à côté de l'exe, et vérifiés avant chaque usage.
 - Le DNS de Windows se règle par ses propres API, sans PowerShell, et suit les changements de cartes réseau.
 - La mise à jour attend que la protection soit désactivée.
+- Tor Browser : une nouvelle version est cherchée à chaque lancement, et proposée.
 
 ## 0.12.1 (2026-12-15)
 

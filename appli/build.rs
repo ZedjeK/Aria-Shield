@@ -36,6 +36,11 @@ const COMMANDES_APPLI: &[&str] = &[
     "retenir_protection",
     "enregistrer_verrou",
     "appliquer_verrou",
+    "etat_tor",
+    "installer_tor",
+    "verifier_tor",
+    "mettre_a_jour_tor",
+    "lancer_tor",
 ];
 
 fn main() {

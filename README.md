@@ -46,6 +46,8 @@ vérifie qu'ils tiennent, et laisse Windows comme avant quand tu les coupes.
   ce qui voudrait sortir à côté.
 - **Plusieurs profils** (20 au plus) : importe les fichiers `.conf`, teste un serveur, change de pays sans couper la
   protection.
+- **Mode Fantôme** : Tor Browser installé, vérifié par sa signature et lancé sans droits, avec une recherche de
+  nouvelle version à chaque lancement.
 - **Pubs et traceurs bloqués** (en option) : une liste [OISD](https://oisd.nl), petite ou grande, pour tout Windows ;
   tes exceptions, une pause de 10 minutes et un compteur.
 - **Des tests qui prouvent** : passage de Windows par le résolveur, DNSSEC, fuite d'IP en IPv4 et IPv6, navigateurs
@@ -148,7 +150,8 @@ empreinte), et la version précédente gardée. La mise à jour attend que la pr
 - **Rien ne reste derrière toi** : quand tu désactives, quittes ou que l'appli plante, ton DNS d'origine revient, le
   kill switch disparaît et la carte du tunnel est retirée. Seule exception voulue : le verrou au démarrage.
 - **Connexions sortantes** : `api.github.com` et `github.com` (mises à jour), `api.ipify.org` et `api6.ipify.org`
-  (ton IP, à l'activation et sur la page Tests), `small.oisd.nl` ou `big.oisd.nl` (liste de blocage, si activée),
+  (ton IP, à l'activation et sur la page Tests), `small.oisd.nl` ou `big.oisd.nl` (liste de blocage, si activée), `aus1.torproject.org` (nouvelle version de Tor
+  Browser, à chaque lancement) puis `dist.torproject.org` (mise à jour, sur ton clic),
   les serveurs DNS racine et faisant autorité (Unbound), et le serveur de ton profil VPN.
 - **Secrets** : chiffrés avec la protection des données de Windows (DPAPI) pour ton compte. Une autre appli lancée
   sous ton compte peut les déchiffrer : cette protection vise la copie du dossier sur un autre compte ou un autre PC.
@@ -159,7 +162,7 @@ Signature du code : voir [docs/POLITIQUE-SIGNATURE.md](docs/POLITIQUE-SIGNATURE.
 
 ## Limites à connaître
 
-- Le mode Fantôme (Tor Browser) de la 0.12 n'est pas encore repris dans cette version.
+- Le mode Fantôme rend anonyme ce que tu fais dans Tor Browser, pas le reste du PC.
 - Le blocage agit sur les noms de domaine : les pubs servies par le site lui-même passent, et un navigateur dont le
   « DNS sécurisé » est activé contourne Aria (la page Tests le signale).
 - La liste OISD n'est pas signée : c'est pour cela qu'Aria la filtre et la limite.
@@ -178,6 +181,7 @@ Signature du code : voir [docs/POLITIQUE-SIGNATURE.md](docs/POLITIQUE-SIGNATURE.
 | --- | --- | --- |
 | Unbound 1.26.1 | NLnet Labs, zip portable, signature PGP vérifiée | SHA-256 de `unbound.exe` : `8fd7f2d2ad66261ea09e345dd0ffcde7428c404f474fcf459ef6c3d05470fa24` |
 | WireGuardNT 1.1 | download.wireguard.com, signé « WireGuard LLC » | SHA-256 de `wireguard.dll` : `b1b85e072c45d81358be29d94c599dc76652f912be8c0f0a41e2d5d89a6461d3` |
+| Tor Browser 15.0.24 | dist.torproject.org ou son archive, signature PGP des développeurs | revérifiée avant chaque exécution |
 
 Le détail et les licences : [LICENCES-TIERS.txt](LICENCES-TIERS.txt).
 

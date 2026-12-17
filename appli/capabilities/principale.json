@@ -27,6 +27,11 @@
     "allow-enregistrer-blocage",
     "allow-retenir-protection",
     "allow-enregistrer-verrou",
-    "allow-appliquer-verrou"
+    "allow-appliquer-verrou",
+    "allow-etat-tor",
+    "allow-installer-tor",
+    "allow-verifier-tor",
+    "allow-mettre-a-jour-tor",
+    "allow-lancer-tor"
   ]
 }

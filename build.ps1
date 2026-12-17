@@ -4,7 +4,7 @@ Compile Aria Shield en un exe portable, dans .work\sortie\.
 
 .DESCRIPTION
 Compile l'interface (Svelte, dans interface\dist), puis l'exe Rust qui l'embarque : Aria-Shield.exe, avec à côté de lui
-le pilote WireGuard (wireguard.dll) et le résolveur Unbound (unbound.exe), rien d'autre à installer. L'exe s'appuie sur WebView2, déjà présent sous
+le pilote WireGuard, le résolveur Unbound et l'installeur de Tor Browser, rien d'autre à installer. L'exe s'appuie sur WebView2, déjà présent sous
 Windows 11. Ne demande pas les droits administrateur et ne lance rien. Les versions des outils vont dans
 .work\outils.txt, que tools\empaqueter.ps1 recopie dans BUILDINFO.txt.
 
@@ -109,6 +109,41 @@ finally { $lu.Dispose() }
 if ((Get-FileHash -LiteralPath $unbound -Algorithm SHA256).Hash -ne '8fd7f2d2ad66261ea09e345dd0ffcde7428c404f474fcf459ef6c3d05470fa24') {
     throw "unbound.exe n'a pas l'empreinte attendue : reprends appli\unbound\unbound.exe.gz de git."
 }
+
+# Tor Browser : l'installeur officiel, à côté de l'exe. Téléchargé une fois dans .work\tor\ puis vérifié par son
+# empreinte, relevée après contrôle de sa signature PGP ; l'appli revérifie la signature avant de l'exécuter.
+$versionTor = '15.0.24'
+$empreinteTor = 'a549824c31dd9ee8143ecc6bc97b8f2d5fd5cba8b13f528f1444a0b769758c6c'
+$nomTor = "tor-browser-windows-x86_64-portable-$versionTor.exe"
+$cacheTor = Join-Path $work "tor\$versionTor"
+$tor = Join-Path $cacheTor $nomTor
+if (-not (Test-Path -LiteralPath $tor) -or -not (Test-Path -LiteralPath "$tor.asc")) {
+    New-Item -ItemType Directory -Path $cacheTor -Force | Out-Null
+    $ProgressPreference = 'SilentlyContinue'
+    [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
+    # Le serveur principal ne garde que les dernières versions ; les autres passent à l'archive.
+    $bases = @(
+        "https://dist.torproject.org/torbrowser/$versionTor",
+        "https://archive.torproject.org/tor-package-archive/torbrowser/$versionTor"
+    )
+    Write-Host "Téléchargement de Tor Browser $versionTor (environ 110 Mo)"
+    $pris = $false
+    foreach ($base in $bases) {
+        try {
+            Invoke-WebRequest -Uri "$base/$nomTor.asc" -OutFile "$tor.asc" -UseBasicParsing
+            Invoke-WebRequest -Uri "$base/$nomTor" -OutFile $tor -UseBasicParsing
+            $pris = $true
+            break
+        }
+        catch { Write-Host "  pas sur $base" }
+    }
+    if (-not $pris) { throw "Tor Browser $versionTor n'a pas pu être téléchargé." }
+}
+if ((Get-FileHash -LiteralPath $tor -Algorithm SHA256).Hash -ne $empreinteTor) {
+    throw "L'installeur de Tor Browser n'a pas l'empreinte attendue : supprime $cacheTor et relance."
+}
+Copy-Item -LiteralPath $tor -Destination (Join-Path $sortie 'tor-browser-installer.exe')
+Copy-Item -LiteralPath "$tor.asc" -Destination (Join-Path $sortie 'tor-browser-installer.exe.asc')
 
 $outils = @(
     "Rust : $(Version-De { rustc --version })",

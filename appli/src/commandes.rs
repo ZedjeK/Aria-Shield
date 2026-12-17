@@ -5,7 +5,8 @@
 
 use std::path::PathBuf;
 
-use aria_coeur::fenetre::{Etat, droits, fichiers};
+use aria_coeur::Reglages;
+use aria_coeur::fenetre::{Etat, droits, fichiers, icone};
 use aria_coeur::journal;
 use aria_coeur::secrets::{Coffre, Dpapi};
 use serde::Serialize;
@@ -18,6 +19,7 @@ use crate::profils::{self, conf, saisie};
 use crate::protection::demande::Blocage;
 use crate::reprise::{self, Protection};
 use crate::suivi::{self, Suivi};
+use crate::tor::{self, Tor};
 use crate::verifications::{self, navigateurs};
 use crate::{ancienne, protection};
 
@@ -394,4 +396,102 @@ pub fn geste_du_menu(app: &AppHandle, id: &str) {
     if let Err(e) = resultat {
         let _ = aria_coeur::fenetre::notifications::notifier(app, "Aria Shield", &e);
     }
+}
+
+// Tor Browser vit dans le dossier de données et tourne sans droits. Un seul remplacement à la fois.
+
+/// Le verrou des installations de Tor Browser, posé sur l'appli.
+#[derive(Default)]
+pub struct TorOccupe(pub std::sync::Mutex<()>);
+
+fn tor_de(etat: &Etat) -> Tor {
+    Tor::new(etat.dossier.racine())
+}
+
+/// Fait `geste` si aucune installation de Tor Browser n'est déjà en cours.
+fn remplacer_tor<T>(app: &AppHandle, geste: impl FnOnce() -> Result<T, String>) -> Result<T, String> {
+    let occupe = app
+        .try_state::<TorOccupe>()
+        .ok_or_else(|| "l'appli n'est pas prête".to_owned())?;
+    let _verrou = occupe
+        .0
+        .try_lock()
+        .map_err(|_| "une installation de Tor Browser est déjà en cours".to_owned())?;
+    geste()
+}
+
+#[tauri::command(async)]
+pub fn etat_tor(etat: State<'_, Etat>) -> tor::Etat {
+    tor_de(&etat).etat()
+}
+
+/// Installe le Tor Browser livré avec l'appli.
+#[tauri::command(async)]
+pub fn installer_tor(app: AppHandle, etat: State<'_, Etat>) -> Result<(), String> {
+    let programme = std::env::current_exe()
+        .ok()
+        .and_then(|exe| exe.parent().map(std::path::Path::to_path_buf))
+        .ok_or_else(|| "dossier de l'appli introuvable".to_owned())?;
+    let fait = remplacer_tor(&app, || tor_de(&etat).installer_livree(&programme));
+    let bilan = fait
+        .as_ref()
+        .map_or_else(|e| format!("pas installé : {e}"), |()| "installé".to_owned());
+    journal::consigner(&etat.dossier, "tor", &bilan);
+    fait
+}
+
+/// La version plus récente que celle installée (ou livrée), s'il y en a une.
+#[derive(Serialize)]
+pub struct TorDisponible {
+    version: String,
+}
+
+/// Cherche une version plus récente de Tor Browser. Au lancement, seulement si la recherche de mises à jour est
+/// activée dans les Paramètres.
+#[tauri::command(async)]
+pub fn verifier_tor(
+    app: AppHandle,
+    etat: State<'_, Etat>,
+    au_lancement: bool,
+) -> Result<Option<TorDisponible>, String> {
+    if au_lancement && !Reglages::charger(&etat.dossier).chercher_mises_a_jour {
+        return Ok(None);
+    }
+    let vue = tor_de(&etat).etat();
+    let actuelle = vue.installee.unwrap_or(vue.livree);
+    let parution = tor::derniere();
+    if let Err(e) = &parution {
+        journal::consigner(&etat.dossier, "tor", &format!("recherche impossible : {e}"));
+    }
+    let parution = parution?;
+    let nouvelle = tor::plus_recente(&parution.version, &actuelle).then_some(parution.version);
+    // La pastille bleue de l'icône : une information, pas une alerte.
+    let information = nouvelle.as_ref().map(|v| format!("Tor Browser {v} disponible"));
+    icone::changer(&app, |montre| montre.information = information);
+    Ok(nouvelle.map(|version| TorDisponible { version }))
+}
+
+/// Télécharge la dernière version, vérifie sa signature et l'installe, en gardant le profil.
+#[tauri::command(async)]
+pub fn mettre_a_jour_tor(app: AppHandle, etat: State<'_, Etat>) -> Result<(), String> {
+    let fait = remplacer_tor(&app, || {
+        let parution = tor::derniere()?;
+        tor_de(&etat)
+            .mettre_a_jour(&parution, &etat.dossier.cache().join("tor"))
+            .map(|()| parution.version)
+    });
+    if fait.is_ok() {
+        icone::changer(&app, |montre| montre.information = None);
+    }
+    let bilan = fait.as_ref().map_or_else(
+        |e| format!("pas mis à jour : {e}"),
+        |v| format!("mis à jour en {v}"),
+    );
+    journal::consigner(&etat.dossier, "tor", &bilan);
+    fait.map(drop)
+}
+
+#[tauri::command(async)]
+pub fn lancer_tor(etat: State<'_, Etat>) -> Result<(), String> {
+    tor_de(&etat).lancer()
 }
