@@ -185,6 +185,19 @@ impl<S: Systeme> Bascule<S> {
                 manquees.push(carte.nom.clone());
             }
         }
+        // Une écriture acceptée ne suffit pas : une carte encore sur la boucle n'aurait plus Internet. La photo ne
+        // garde jamais la boucle comme origine, donc la voir ici dit que rien n'a été rendu.
+        for carte in self.systeme.cartes().unwrap_or_default() {
+            let sur_la_boucle = carte
+                .statique_v4
+                .iter()
+                .chain(&carte.statique_v6)
+                .any(|s| s == BOUCLE_V4 || s == BOUCLE_V6);
+            let notee = photo.cartes.iter().any(|c| c.guid == carte.guid);
+            if notee && sur_la_boucle && !manquees.contains(&carte.nom) {
+                manquees.push(carte.nom);
+            }
+        }
         if self.systeme.poser_politique(photo.politique).is_err() {
             manquees.push("la stratégie DNS".to_owned());
         }
@@ -236,6 +249,8 @@ mod tests {
         cartes: RefCell<Vec<Carte>>,
         politique: RefCell<Option<u32>>,
         refuse: RefCell<Vec<String>>,
+        /// Accepte une liste vide sans rien changer : la carte garde son DNS.
+        sourd: RefCell<bool>,
     }
 
     impl Systeme for &Faux {
@@ -245,6 +260,9 @@ mod tests {
         fn poser_dns(&self, guid: &str, v4: &[String], v6: &[String]) -> Result<(), String> {
             if self.refuse.borrow().iter().any(|g| g == guid) {
                 return Err("refus".to_owned());
+            }
+            if *self.sourd.borrow() && v4.is_empty() && v6.is_empty() {
+                return Ok(());
             }
             let mut cartes = self.cartes.borrow_mut();
             let carte = cartes.iter_mut().find(|c| c.guid == guid).ok_or("absente")?;
@@ -352,6 +370,17 @@ mod tests {
         faux.refuse.borrow_mut().clear();
         bascule.restaurer().unwrap();
         assert!(!chemin.exists());
+    }
+
+    #[test]
+    fn une_carte_restee_sur_la_boucle_n_est_pas_dite_rendue() {
+        let (faux, temp) = banc(vec![carte("a", &[])]);
+        let chemin = temp.path().join("p.json");
+        let mut bascule = Bascule::new(&faux, chemin.clone());
+        bascule.activer(false).unwrap();
+        *faux.sourd.borrow_mut() = true;
+        assert!(bascule.restaurer().unwrap_err().contains("Carte a"));
+        assert!(chemin.is_file() && bascule.active());
     }
 
     #[test]

@@ -139,9 +139,7 @@ fn regler_famille(luid: NET_LUID_LH, famille: ADDRESS_FAMILY) -> Result<(), Stri
 
 #[allow(unsafe_code)]
 pub fn poser_dns(carte: GUID, serveurs: &[String], ipv6: bool) -> Result<(), String> {
-    if serveurs.is_empty() {
-        return Ok(());
-    }
+    // Une liste vide n'est pas « ne rien faire » : elle retire les serveurs fixes, et la carte redevient automatique.
     let mut liste: Vec<u16> = serveurs.join(",").encode_utf16().chain(Some(0)).collect();
     let mut reglages = DNS_INTERFACE_SETTINGS {
         Version: DNS_INTERFACE_SETTINGS_VERSION1,
@@ -168,14 +166,17 @@ pub fn appliquer(luid: u64, guid: GUID, reglage: &Reglage) -> Result<(), String>
     poser_route_par_defaut(luid, IpAddr::from([0_u16; 8]))?;
     regler_famille(luid, AF_INET)?;
     regler_famille(luid, AF_INET6)?;
-    let texte = |ipv6: bool| -> Vec<String> {
-        reglage
+    // La carte du tunnel est neuve : une famille sans serveur dans le profil n'a rien à régler.
+    for ipv6 in [false, true] {
+        let serveurs: Vec<String> = reglage
             .dns
             .iter()
             .filter(|a| a.is_ipv6() == ipv6)
             .map(ToString::to_string)
-            .collect()
-    };
-    poser_dns(guid, &texte(false), false)?;
-    poser_dns(guid, &texte(true), true)
+            .collect();
+        if !serveurs.is_empty() {
+            poser_dns(guid, &serveurs, ipv6)?;
+        }
+    }
+    Ok(())
 }

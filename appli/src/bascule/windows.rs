@@ -221,6 +221,39 @@ mod tests {
         }
     }
 
+    /// Le vrai Windows rend son DNS à une carte automatique comme à une carte à serveurs fixes.
+    #[test]
+    #[ignore = "change le DNS : à jouer dans Windows Sandbox"]
+    fn le_dns_d_origine_revient_sur_le_vrai_windows() {
+        assert_eq!(std::env::var("USERNAME").as_deref(), Ok("WDAGUtilityAccount"));
+        let dossier = tempfile::tempdir().unwrap();
+        let mut bascule = super::super::Bascule::new(Windows, dossier.path().join("dns.json"));
+        let etat = || -> Vec<(Vec<String>, Vec<String>, Vec<String>)> {
+            lire_cartes()
+                .unwrap()
+                .into_iter()
+                .map(|c| (c.statique_v4, c.statique_v6, c.serveurs))
+                .collect()
+        };
+        let fixes = vec!["9.9.9.9".to_owned()];
+        for fixe in [Vec::new(), fixes] {
+            for carte in lire_cartes().unwrap() {
+                Windows.poser_dns(&carte.guid, &fixe, &[]).unwrap();
+            }
+            std::thread::sleep(std::time::Duration::from_secs(3));
+            let avant = etat();
+            assert!(!avant.is_empty(), "aucune carte dans le bac");
+            assert!(avant.iter().all(|c| c.0 == fixe), "{avant:?}");
+            bascule.activer(true).unwrap();
+            assert!(lire_cartes().unwrap().iter().all(|c| c.sur_la_boucle(true)));
+            bascule.restaurer().unwrap();
+            std::thread::sleep(std::time::Duration::from_secs(3));
+            println!("origine {avant:?}");
+            println!("rendu   {:?}", etat());
+            assert_eq!(etat(), avant);
+        }
+    }
+
     #[test]
     fn les_cartes_de_ce_pc_se_lisent_sans_droits() {
         let cartes = lire_cartes().unwrap();
