@@ -3,8 +3,8 @@
 Compile Aria Shield en un exe portable, dans .work\sortie\.
 
 .DESCRIPTION
-Compile l'interface (Svelte, dans interface\dist), puis l'exe Rust qui l'embarque : Aria-Shield.exe, un seul
-fichier, rien à extraire au lancement, rien d'autre à installer. L'exe s'appuie sur WebView2, déjà présent sous
+Compile l'interface (Svelte, dans interface\dist), puis l'exe Rust qui l'embarque : Aria-Shield.exe, avec à côté de lui
+le pilote WireGuard (wireguard.dll) et le résolveur Unbound (unbound.exe), rien d'autre à installer. L'exe s'appuie sur WebView2, déjà présent sous
 Windows 11. Ne demande pas les droits administrateur et ne lance rien. Les versions des outils vont dans
 .work\outils.txt, que tools\empaqueter.ps1 recopie dans BUILDINFO.txt.
 
@@ -84,6 +84,31 @@ $compile = Join-Path $cible 'release\aria-appli.exe'
 if (-not (Test-Path -LiteralPath $compile)) { throw "aria-appli.exe est absent de $cible\release après la compilation." }
 $exe = Join-Path $sortie 'Aria-Shield.exe'
 Copy-Item -LiteralPath $compile -Destination $exe
+
+# Le pilote WireGuard, à plat à côté de l'exe (décision 0020) : la DLL officielle 1.1, gardée dans le dépôt, sous
+# l'empreinte que l'appli déclare. Une autre empreinte, et l'appli installée ne pourrait plus s'élever.
+$pilote = Join-Path $racine 'appli\pilote\wireguard.dll'
+$attendue = 'b1b85e072c45d81358be29d94c599dc76652f912be8c0f0a41e2d5d89a6461d3'
+if (-not (Test-Path -LiteralPath $pilote) -or (Get-FileHash -LiteralPath $pilote -Algorithm SHA256).Hash -ne $attendue) {
+    throw "appli\pilote\wireguard.dll est absente ou n'a pas l'empreinte attendue : reprends-la de git."
+}
+Copy-Item -LiteralPath $pilote -Destination (Join-Path $sortie 'wireguard.dll')
+
+# Unbound, à plat à côté de l'exe : l'exe officiel 1.26.1, gardé compressé dans le dépôt. L'appli vérifie son empreinte
+# avant chaque lancement ; on la vérifie aussi ici.
+$archive = Join-Path $racine 'appli\unbound\unbound.exe.gz'
+$unbound = Join-Path $sortie 'unbound.exe'
+$lu = [IO.File]::OpenRead($archive)
+try {
+    $gz = New-Object IO.Compression.GZipStream($lu, [IO.Compression.CompressionMode]::Decompress)
+    $ecrit = [IO.File]::Create($unbound)
+    try { $gz.CopyTo($ecrit) }
+    finally { $ecrit.Dispose(); $gz.Dispose() }
+}
+finally { $lu.Dispose() }
+if ((Get-FileHash -LiteralPath $unbound -Algorithm SHA256).Hash -ne '8fd7f2d2ad66261ea09e345dd0ffcde7428c404f474fcf459ef6c3d05470fa24') {
+    throw "unbound.exe n'a pas l'empreinte attendue : reprends appli\unbound\unbound.exe.gz de git."
+}
 
 $outils = @(
     "Rust : $(Version-De { rustc --version })",

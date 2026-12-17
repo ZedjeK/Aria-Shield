@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { moteurs, pastillesDuNiveau, sasActifs, titreDuNiveau } from './protection';
+import { age, comparer, derniereDe, taille, moteurs, pastillesDuNiveau, sasActifs, titreDuNiveau } from './protection';
 
 describe('le niveau de protection', () => {
   it('ferme les deux sas en mode Discret, le premier seul avec le résolveur', () => {
@@ -20,5 +20,36 @@ describe('le niveau de protection', () => {
 
   it('n’annonce aucune fuite vérifiée hors du mode Discret', () => {
     expect(moteurs('resolveur').find((m) => m.nom === 'Fuites')?.actif).toBe(false);
+  });
+});
+
+describe('les valeurs du tunnel', () => {
+  it('disent l’âge de la poignée de main', () => {
+    expect(age(undefined)).toBe('—');
+    expect(age(null)).toBe('—');
+    expect(age(12)).toBe('il y a 12 s');
+    expect(age(200)).toBe('il y a 3 min');
+  });
+
+  it('disent la quantité de données à la française', () => {
+    expect(taille(0)).toBe('0 octets');
+    expect(taille(1536)).toBe('1,5 Ko');
+    expect(taille(48 * 1024 * 1024)).toBe('48 Mo');
+  });
+});
+
+describe('la reprise et les fuites', () => {
+  it('retiennent ce qui est en place', () => {
+    expect(derniereDe('discret')).toBe('discret');
+    expect(derniereDe('resolveur')).toBe('dns');
+    expect(derniereDe('aucun')).toBe('aucune');
+  });
+
+  it('disent une fuite quand l’adresse d’avant reste visible', () => {
+    const avant = { v4: '203.0.113.1', v6: '2001:db8::1' };
+    expect(comparer(avant, { v4: '203.0.113.9', v6: null })).toMatchObject({ v4: true, v6: true });
+    expect(comparer(avant, { v4: '203.0.113.1', v6: null })).toMatchObject({ v4: false });
+    expect(comparer(avant, { v4: '203.0.113.9', v6: '2001:db8::1' })).toMatchObject({ v4: true, v6: false });
+    expect(comparer(avant, { v4: null, v6: null }).v4).toBe(false);
   });
 });

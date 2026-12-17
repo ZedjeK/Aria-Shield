@@ -57,3 +57,108 @@ export const importerProfils = (chemins: string[]): Promise<{ fichiers: Importe[
 export const supprimerProfil = (id: string): Promise<Profil[]> => invoke<Profil[]>('supprimer_profil', { id });
 
 export const choisirProfil = (id: string): Promise<Profil[]> => invoke<Profil[]>('choisir_profil', { id });
+
+/** Le blocage des pubs tel que le processus élevé le tient. */
+export interface EtatBlocage {
+  actif: boolean;
+  /** Les secondes de pause restantes, rien hors pause. */
+  suspendu: number | null;
+  domaines: number | null;
+  /** Le dernier téléchargement, en secondes depuis 1970. */
+  maj: number | null;
+  bloquees: number;
+  classement: { nom: string; fois: number }[];
+}
+
+/** Ce que le processus élevé dit de la protection ; sans lui (`eleve` faux), rien n'est posé. */
+export interface EtatProtection {
+  actif: boolean;
+  resolveur: boolean;
+  eleve: boolean;
+  /** L'âge de la dernière poignée de main, en secondes. */
+  poigneeDeMain?: number | null;
+  recus?: number;
+  envoyes?: number;
+  blocage?: EtatBlocage;
+}
+
+export const etatProtection = (): Promise<EtatProtection> => invoke<EtatProtection>('etat_protection');
+
+/** Ouvre le tunnel du profil actif et pose le kill switch. */
+export const proteger = (): Promise<void> => invoke<void>('proteger');
+
+export const deproteger = (): Promise<void> => invoke<void>('deproteger');
+
+/** Passe la protection ouverte sur un autre profil ; au refus, le profil d'avant reste. */
+export const basculerProfil = (id: string): Promise<void> => invoke<void>('basculer_profil', { id });
+
+/** Essaie le serveur d'un profil pendant dix secondes, sans route ni kill switch. */
+export const testerProfil = (id: string): Promise<void> => invoke<void>('tester_profil', { id });
+
+export const demarrerResolveur = (): Promise<void> => invoke<void>('demarrer_resolveur');
+
+export const arreterResolveur = (): Promise<void> => invoke<void>('arreter_resolveur');
+
+/** Applique les réglages enregistrés du blocage ; `forcer` retélécharge la liste. */
+export const appliquerBlocage = (forcer: boolean): Promise<void> => invoke<void>('appliquer_blocage', { forcer });
+
+/** Coupe le blocage `minutes` minutes ; zéro le reprend. */
+export const suspendreBlocage = (minutes: number): Promise<void> => invoke<void>('suspendre_blocage', { minutes });
+
+export interface EssaiResolveur {
+  resolution: boolean;
+  dnssec: boolean;
+  /** Windows passe par le résolveur. */
+  windows: boolean;
+  detail: string;
+}
+
+export const testerResolveur = (): Promise<EssaiResolveur> => invoke<EssaiResolveur>('tester_resolveur');
+
+export interface CarteReseau {
+  nom: string;
+  serveurs: string[];
+  /** Elle n'interroge que le résolveur local. */
+  aria: boolean;
+}
+
+export const cartesReseau = (): Promise<CarteReseau[]> => invoke<CarteReseau[]>('cartes_reseau');
+
+export interface Adresses {
+  v4: string | null;
+  v6: string | null;
+}
+
+/** L'adresse que les sites voient, mesurée chez ipify sans le proxy de Windows. */
+export const mesurerIp = (): Promise<Adresses> => invoke<Adresses>('mesurer_ip');
+
+export interface Navigateur {
+  nom: string;
+  mode: string;
+  contourne: boolean;
+  impose: boolean;
+}
+
+export const lireNavigateurs = (): Promise<Navigateur[]> => invoke<Navigateur[]>('lire_navigateurs');
+
+export type DerniereProtection = 'aucune' | 'dns' | 'discret';
+
+export interface ReglagesShield {
+  reprise: boolean;
+  derniere: DerniereProtection;
+  blocagePubs: boolean;
+  listeBlocage: 'petite' | 'grande';
+  exceptions: string[];
+  verrouDemarrage: boolean;
+}
+
+export const lireReglagesShield = (): Promise<ReglagesShield> => invoke<ReglagesShield>('lire_reglages_shield');
+
+export const enregistrerBlocage = (
+  actif: boolean,
+  liste: 'petite' | 'grande',
+  exceptions: string[],
+): Promise<ReglagesShield> => invoke<ReglagesShield>('enregistrer_blocage', { actif, liste, exceptions });
+
+export const retenirProtection = (derniere: DerniereProtection): Promise<void> =>
+  invoke<void>('retenir_protection', { derniere });

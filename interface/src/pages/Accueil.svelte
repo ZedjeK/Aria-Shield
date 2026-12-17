@@ -6,11 +6,11 @@
   import { Bouton, CarteChoix, Panneau, type Identite } from 'aria-interface';
   import { onMount } from 'svelte';
   import { carnet, chargerProfils } from '../carnet.svelte';
-  import Exemple from '../composants/Exemple.svelte';
   import Puce from '../composants/Puce.svelte';
   import Restes012 from '../composants/Restes012.svelte';
-  import { PAS_ENCORE, apercu } from '../factice.svelte';
+  import { demarrerResolveur } from '../api';
   import { moteurs, titreDuNiveau } from '../protection';
+  import { activer, changer, desactiver, situation } from '../situation.svelte';
 
   interface Props {
     identite: Identite | null;
@@ -21,8 +21,8 @@
   let { identite, signaler, ouvrir }: Props = $props();
 
   let mode = $state<'discret' | 'fantome'>('discret');
-  const titre = $derived(titreDuNiveau(apercu.niveau));
-  const protege = $derived(apercu.niveau === 'discret');
+  const titre = $derived(titreDuNiveau(situation.niveau));
+  const protege = $derived(situation.niveau === 'discret');
   const profil = $derived(carnet.profils.find((p) => p.actif));
 
   onMount(() => void chargerProfils());
@@ -30,17 +30,38 @@
 
 <h1>Accueil</h1>
 {#if identite}<p class="sous-titre">{identite.promesse}</p>{/if}
-<Exemple />
 <Restes012 {signaler} />
 
+{#if situation.aReprendre !== 'aucune' && situation.niveau === 'aucun'}
+  <Panneau titre="Reprendre ta protection">
+    <p class="aide">
+      Ta dernière protection était {situation.aReprendre === 'discret' ? 'le mode Discret' : 'le résolveur seul'}. La
+      reprendre demande l’accord de Windows.
+    </p>
+    <div class="actions">
+      <Bouton genre="discret" onclick={() => (situation.aReprendre = 'aucune')}>Plus tard</Bouton>
+      <Bouton
+        genre="secondaire"
+        desactive={situation.occupe}
+        onclick={() =>
+          void (situation.aReprendre === 'discret'
+            ? activer(signaler)
+            : changer(demarrerResolveur, 'Résolveur démarré.', signaler))}
+      >
+        Reprendre
+      </Bouton>
+    </div>
+  </Panneau>
+{/if}
+
 <Panneau titre="Niveau de protection">
-  <p class={['mot', apercu.niveau !== 'aucun' && 'ferme']}>{titre.mot}</p>
+  <p class={['mot', situation.niveau !== 'aucun' && 'ferme']}>{titre.mot}</p>
   <p class="aide">{titre.explication}</p>
 </Panneau>
 
 <div class="deux">
   <Panneau titre="Moteurs">
-    {#each moteurs(apercu.niveau) as moteur (moteur.nom)}
+    {#each moteurs(situation.niveau) as moteur (moteur.nom)}
       <button type="button" class="rangee moteur" onclick={() => ouvrir(moteur.page)}>
         <span class="quoi">{moteur.nom}<small>{moteur.detail}</small></span>
         <Puce ton={moteur.actif ? 'ok' : 'attente'} texte={moteur.actif ? 'actif' : 'au repos'} />
@@ -63,13 +84,19 @@
       {/if}
     </p>
     <div class="actions">
-      <Bouton genre="discret" onclick={() => signaler(PAS_ENCORE)}>Tout restaurer</Bouton>
+      <Bouton genre="discret" desactive={situation.occupe} onclick={() => void desactiver(signaler, 'Windows est revenu comme avant.')}>
+        Tout restaurer
+      </Bouton>
       {#if mode === 'fantome'}
         <Bouton genre="principal" onclick={() => ouvrir('fantome')}>Ouvrir le mode Fantôme</Bouton>
       {:else if protege}
-        <Bouton genre="principal" onclick={() => (apercu.niveau = 'aucun')}>Désactiver la protection</Bouton>
+        <Bouton genre="principal" desactive={situation.occupe} onclick={() => void desactiver(signaler)}>
+          Désactiver la protection
+        </Bouton>
       {:else}
-        <Bouton genre="principal" onclick={() => (apercu.niveau = 'discret')}>Activer la protection</Bouton>
+        <Bouton genre="principal" desactive={situation.occupe} onclick={() => void activer(signaler)}>
+          {situation.occupe ? 'Activation…' : 'Activer la protection'}
+        </Bouton>
       {/if}
     </div>
   </Panneau>

@@ -4,12 +4,13 @@
 
 use std::net::IpAddr;
 
+use windows::Win32::Foundation::{ERROR_OBJECT_ALREADY_EXISTS, WIN32_ERROR};
 use windows::Win32::NetworkManagement::IpHelper::{
     CreateIpForwardEntry2, CreateUnicastIpAddressEntry, DNS_INTERFACE_SETTINGS,
-    DNS_INTERFACE_SETTINGS_VERSION1, DNS_SETTING_IPV6, DNS_SETTING_NAMESERVER, GetIpInterfaceEntry,
-    InitializeIpForwardEntry, InitializeIpInterfaceEntry, InitializeUnicastIpAddressEntry,
-    MIB_IPFORWARD_ROW2, MIB_IPINTERFACE_ROW, MIB_UNICASTIPADDRESS_ROW, SetInterfaceDnsSettings,
-    SetIpInterfaceEntry,
+    DNS_INTERFACE_SETTINGS_VERSION1, DNS_SETTING_IPV6, DNS_SETTING_NAMESERVER, DeleteUnicastIpAddressEntry,
+    GetIpInterfaceEntry, InitializeIpForwardEntry, InitializeIpInterfaceEntry,
+    InitializeUnicastIpAddressEntry, MIB_IPFORWARD_ROW2, MIB_IPINTERFACE_ROW, MIB_UNICASTIPADDRESS_ROW,
+    SetInterfaceDnsSettings, SetIpInterfaceEntry,
 };
 use windows::Win32::NetworkManagement::Ndis::NET_LUID_LH;
 use windows::Win32::Networking::WinSock::{
@@ -40,6 +41,14 @@ fn adresse_windows(adresse: IpAddr) -> SOCKADDR_INET {
     }
 }
 
+/// Ce qui est déjà posé l'est : une bascule repose les mêmes routes et parfois les mêmes adresses.
+fn deja_la_compris(code: WIN32_ERROR) -> windows::core::Result<()> {
+    if code == ERROR_OBJECT_ALREADY_EXISTS {
+        return Ok(());
+    }
+    code.ok()
+}
+
 #[allow(unsafe_code)]
 fn poser_adresse(luid: NET_LUID_LH, adresse: IpAddr, longueur: u8) -> Result<(), String> {
     let mut ligne = MIB_UNICASTIPADDRESS_ROW::default();
@@ -50,9 +59,23 @@ fn poser_adresse(luid: NET_LUID_LH, adresse: IpAddr, longueur: u8) -> Result<(),
     ligne.OnLinkPrefixLength = longueur;
     ligne.DadState = IpDadStatePreferred;
     // SAFETY : la ligne est complète et vit pendant l'appel.
-    unsafe { CreateUnicastIpAddressEntry(&raw const ligne) }
-        .ok()
+    deja_la_compris(unsafe { CreateUnicastIpAddressEntry(&raw const ligne) })
         .map_err(|e| format!("une adresse du tunnel ne se pose pas : {e}"))
+}
+
+/// Retire des adresses posées par [`appliquer`] ; une adresse déjà partie est ignorée.
+#[allow(unsafe_code)]
+pub fn retirer_adresses(luid: u64, adresses: &[(IpAddr, u8)]) {
+    for &(adresse, longueur) in adresses {
+        let mut ligne = MIB_UNICASTIPADDRESS_ROW::default();
+        // SAFETY : `ligne` est locale ; Windows la remplit de ses valeurs de départ.
+        unsafe { InitializeUnicastIpAddressEntry(&raw mut ligne) };
+        ligne.InterfaceLuid = NET_LUID_LH { Value: luid };
+        ligne.Address = adresse_windows(adresse);
+        ligne.OnLinkPrefixLength = longueur;
+        // SAFETY : la carte et l'adresse désignent la ligne ; elle vit pendant l'appel.
+        let _ = unsafe { DeleteUnicastIpAddressEntry(&raw const ligne) };
+    }
 }
 
 #[allow(unsafe_code)]
@@ -66,8 +89,7 @@ fn poser_route_par_defaut(luid: NET_LUID_LH, nulle: IpAddr) -> Result<(), String
     ligne.NextHop = adresse_windows(nulle);
     ligne.Metric = 0;
     // SAFETY : la ligne est complète et vit pendant l'appel.
-    unsafe { CreateIpForwardEntry2(&raw const ligne) }
-        .ok()
+    deja_la_compris(unsafe { CreateIpForwardEntry2(&raw const ligne) })
         .map_err(|e| format!("la route du tunnel ne se pose pas : {e}"))
 }
 
@@ -116,7 +138,7 @@ fn regler_famille(luid: NET_LUID_LH, famille: ADDRESS_FAMILY) -> Result<(), Stri
 }
 
 #[allow(unsafe_code)]
-fn poser_dns(carte: GUID, serveurs: &[String], ipv6: bool) -> Result<(), String> {
+pub fn poser_dns(carte: GUID, serveurs: &[String], ipv6: bool) -> Result<(), String> {
     if serveurs.is_empty() {
         return Ok(());
     }

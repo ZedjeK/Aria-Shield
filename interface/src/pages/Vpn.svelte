@@ -2,11 +2,12 @@
 <script lang="ts">
   import { Bouton, Panneau, SousOnglets } from 'aria-interface';
   import { onMount } from 'svelte';
+  import { testerProfil } from '../api';
   import { carnet, chargerProfils } from '../carnet.svelte';
-  import Exemple from '../composants/Exemple.svelte';
   import ListeProfils from '../composants/ListeProfils.svelte';
   import Puce from '../composants/Puce.svelte';
-  import { PAS_ENCORE, apercu } from '../factice.svelte';
+  import { age, taille } from '../protection';
+  import { agir, situation } from '../situation.svelte';
 
   interface Props {
     signaler: (texte: string, erreur?: boolean) => void;
@@ -19,8 +20,16 @@
     { id: 'tunnel', titre: 'Tunnel' },
   ];
   let onglet = $state('profils');
-  const ouvert = $derived(apercu.niveau === 'discret');
+  const ouvert = $derived(situation.tunnel.actif);
   const profil = $derived(carnet.profils.find((p) => p.actif));
+  const trafic = $derived(
+    ouvert ? `${taille(situation.tunnel.recus ?? 0)} / ${taille(situation.tunnel.envoyes ?? 0)}` : '—',
+  );
+
+  function tester(): void {
+    if (!profil) return;
+    void agir(() => testerProfil(profil.id), `Le serveur de « ${profil.nom} » répond.`, signaler);
+  }
 
   onMount(() => void chargerProfils());
 </script>
@@ -32,7 +41,6 @@
 {#if onglet === 'profils'}
   <ListeProfils {signaler} />
 {:else}
-  <Exemple />
   <Panneau titre="Tunnel" accentue>
     <div class="rangee">
       <span class="quoi">État</span>
@@ -43,10 +51,20 @@
       <span class="quoi">Kill switch<small>Rien ne sort hors du tunnel, même pendant un changement de serveur</small></span>
       <Puce ton={ouvert ? 'ok' : 'attente'} texte={ouvert ? 'armé' : 'inactif'} />
     </div>
-    <div class="rangee"><span class="quoi">Dernière poignée de main</span><span>{ouvert ? 'il y a 12 s' : '—'}</span></div>
-    <div class="rangee"><span class="quoi">Reçu / envoyé</span><span>{ouvert ? '48 Mo / 3,2 Mo' : '—'}</span></div>
-    <div class="actions">
-      <Bouton genre="principal" desactive={ouvert} onclick={() => signaler(PAS_ENCORE)}>Tester la connexion</Bouton>
+    <div class="rangee">
+      <span class="quoi">Dernière poignée de main</span>
+      <span>{ouvert ? age(situation.tunnel.poigneeDeMain) : '—'}</span>
     </div>
+    <div class="rangee"><span class="quoi">Reçu / envoyé</span><span>{trafic}</span></div>
+    <div class="actions">
+      <Bouton genre="principal" desactive={ouvert || !profil || situation.occupe} onclick={tester}>
+        {situation.occupe ? 'En cours…' : 'Tester la connexion'}
+      </Bouton>
+    </div>
+    <p class="aide">
+      {ouvert
+        ? 'Désactive la protection pour tester un profil.'
+        : 'Dix secondes pour joindre le serveur, sans toucher à ta connexion.'}
+    </p>
   </Panneau>
 {/if}

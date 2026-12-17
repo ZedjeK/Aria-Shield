@@ -5,16 +5,24 @@
 use std::ffi::c_void;
 use std::net::SocketAddr;
 use std::os::windows::ffi::OsStrExt;
+#[cfg(test)]
 use std::path::Path;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
+#[cfg(test)]
 use sha2::{Digest, Sha256};
-use windows::Win32::Foundation::{FreeLibrary, GetLastError, HMODULE};
-use windows::Win32::System::LibraryLoader::{GetProcAddress, LOAD_LIBRARY_SEARCH_SYSTEM32, LoadLibraryExW};
-use windows::core::{GUID, PCSTR, PCWSTR};
+use windows::Win32::Foundation::{GetLastError, HMODULE};
+use windows::Win32::System::LibraryLoader::GetProcAddress;
+#[cfg(test)]
+use windows::Win32::System::LibraryLoader::{LOAD_LIBRARY_SEARCH_SYSTEM32, LoadLibraryExW};
+#[cfg(test)]
+use windows::core::PCWSTR;
+use windows::core::{GUID, PCSTR};
 
+/// Le nom du fichier livré à côté de l'exe (décision 0020).
+pub const NOM_DLL: &str = "wireguard.dll";
 /// L'empreinte SHA-256 de `wireguard.dll` 1.1 (amd64), la même que celle de la 0.12.
-const EMPREINTE: &str = "b1b85e072c45d81358be29d94c599dc76652f912be8c0f0a41e2d5d89a6461d3";
+pub const EMPREINTE: &str = "b1b85e072c45d81358be29d94c599dc76652f912be8c0f0a41e2d5d89a6461d3";
 
 const TAILLE_INTERFACE: usize = 80;
 const TAILLE_PAIR: usize = 136;
@@ -139,7 +147,6 @@ type Luid = unsafe extern "system" fn(*mut c_void, *mut u64);
 
 /// La DLL chargée et les fonctions qui servent.
 pub struct Pilote {
-    module: HMODULE,
     creer: Creer,
     ouvrir: Ouvrir,
     fermer: Fermer,
@@ -175,11 +182,18 @@ unsafe fn fonction<F: Copy>(module: HMODULE, nom: &[u8]) -> Result<F, String> {
 }
 
 impl Pilote {
-    /// Charge la DLL `chemin`, après avoir contrôlé son empreinte. Le dossier qui la porte ne doit être modifiable
-    /// que par les administrateurs : sinon elle pourrait changer entre le contrôle et le chargement.
+    /// Charge la DLL livrée avec l'appli. Le socle vérifie que l'exe tourne depuis son dossier réservé aux
+    /// administrateurs et que le fichier a l'empreinte déclarée (décision 0020).
     ///
     /// # Errors
-    /// Le fichier ne se lit pas, ce n'est pas la DLL attendue, ou Windows refuse de la charger.
+    /// L'appli n'est pas installée, le fichier manque ou diffère, ou Windows refuse de le charger.
+    pub fn charger_livree() -> Result<Self, String> {
+        let module = aria_coeur::droits::charger_dll_livree(NOM_DLL)?;
+        Self::depuis(HMODULE(module))
+    }
+
+    /// Pour les essais dans Windows Sandbox : la DLL `chemin`, après contrôle de son empreinte.
+    #[cfg(test)]
     #[allow(unsafe_code)]
     pub fn charger(chemin: &Path) -> Result<Self, String> {
         let contenu = std::fs::read(chemin).map_err(|e| format!("wireguard.dll ne se lit pas : {e}"))?;
@@ -194,45 +208,24 @@ impl Pilote {
         // SAFETY : `nom` se termine par un zéro ; ses dépendances ne sont cherchées que dans System32.
         let module = unsafe { LoadLibraryExW(PCWSTR(nom.as_ptr()), None, LOAD_LIBRARY_SEARCH_SYSTEM32) }
             .map_err(|e| format!("le pilote WireGuard ne se charge pas : {e}"))?;
+        Self::depuis(module)
+    }
+
+    /// Relève les fonctions d'une DLL chargée. Elle reste en mémoire jusqu'à la fin du processus.
+    #[allow(unsafe_code)]
+    fn depuis(module: HMODULE) -> Result<Self, String> {
         // SAFETY : chaque type est la signature de `wireguard.h` pour le nom demandé.
-        let fonctions = unsafe {
-            (
-                fonction::<Creer>(module, b"WireGuardCreateAdapter\0"),
-                fonction::<Ouvrir>(module, b"WireGuardOpenAdapter\0"),
-                fonction::<Fermer>(module, b"WireGuardCloseAdapter\0"),
-                fonction::<RetirerPilote>(module, b"WireGuardDeleteDriver\0"),
-                fonction::<Configurer>(module, b"WireGuardSetConfiguration\0"),
-                fonction::<Lire>(module, b"WireGuardGetConfiguration\0"),
-                fonction::<Monter>(module, b"WireGuardSetAdapterState\0"),
-                fonction::<Luid>(module, b"WireGuardGetAdapterLUID\0"),
-            )
-        };
-        match fonctions {
-            (
-                Ok(creer),
-                Ok(ouvrir),
-                Ok(fermer),
-                Ok(retirer_pilote),
-                Ok(configurer),
-                Ok(lire),
-                Ok(monter),
-                Ok(luid),
-            ) => Ok(Self {
-                module,
-                creer,
-                ouvrir,
-                fermer,
-                retirer_pilote,
-                configurer,
-                lire,
-                monter,
-                luid,
-            }),
-            _ => {
-                // SAFETY : le module vient d'être chargé et rien ne le garde.
-                let _ = unsafe { FreeLibrary(module) };
-                Err("wireguard.dll ne donne pas les fonctions attendues".to_owned())
-            }
+        unsafe {
+            Ok(Self {
+                creer: fonction::<Creer>(module, b"WireGuardCreateAdapter\0")?,
+                ouvrir: fonction::<Ouvrir>(module, b"WireGuardOpenAdapter\0")?,
+                fermer: fonction::<Fermer>(module, b"WireGuardCloseAdapter\0")?,
+                retirer_pilote: fonction::<RetirerPilote>(module, b"WireGuardDeleteDriver\0")?,
+                configurer: fonction::<Configurer>(module, b"WireGuardSetConfiguration\0")?,
+                lire: fonction::<Lire>(module, b"WireGuardGetConfiguration\0")?,
+                monter: fonction::<Monter>(module, b"WireGuardSetAdapterState\0")?,
+                luid: fonction::<Luid>(module, b"WireGuardGetAdapterLUID\0")?,
+            })
         }
     }
 
@@ -274,19 +267,15 @@ impl Pilote {
     }
 }
 
-impl Drop for Pilote {
-    #[allow(unsafe_code)]
-    fn drop(&mut self) {
-        // SAFETY : les cartes empruntent le pilote : aucune n'existe encore quand il tombe.
-        let _ = unsafe { FreeLibrary(self.module) };
-    }
-}
-
 /// Une carte réseau du tunnel, retirée quand elle tombe.
 pub struct Carte<'p> {
     pilote: &'p Pilote,
     poignee: *mut c_void,
 }
+
+// SAFETY : la poignée d'une carte appartient au processus, pas au fil qui l'a créée ; une seule valeur la tient.
+#[allow(unsafe_code)]
+unsafe impl Send for Carte<'_> {}
 
 impl Carte<'_> {
     /// Donne au pilote les clés et le serveur.
@@ -416,6 +405,15 @@ mod tests {
         let etat = lire_etat(&o, maintenant);
         assert_eq!(etat.poignee_de_main, Some(Duration::from_secs(12)));
         assert_eq!((etat.envoyes, etat.recus), (7, 9));
+    }
+
+    #[test]
+    fn la_dll_livree_a_l_empreinte_declaree() {
+        let empreinte: String = Sha256::digest(include_bytes!("../../pilote/wireguard.dll"))
+            .iter()
+            .map(|o| format!("{o:02x}"))
+            .collect();
+        assert_eq!(empreinte, EMPREINTE);
     }
 
     #[test]

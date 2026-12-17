@@ -11,6 +11,7 @@ sont dans `docs/releases/`.
 - Les réglages de la 0.12 sont repris à la première ouverture ; ses restes se retirent avec ton accord.
 - Profils VPN : les clés sont chiffrées une par une ; le reste d'un profil (serveur, adresses, clé publique) se lit
   maintenant en clair dans les réglages de l'appli, et le diagnostic exporté ne le recopie pas.
+- Nouveau logo : la cartouche de la famille Aria, avec un bouclier mi-parti.
 
 ## 0.12.1 (2026-12-15)
 

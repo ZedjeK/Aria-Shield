@@ -10,6 +10,7 @@ use aria_coeur::{Dossier, Reglages};
 use serde::Serialize;
 use serde_json::{Map, Value};
 
+use crate::protection::demande::Demande;
 use saisie::{Erreurs, NOM_MAX, Saisie};
 
 /// Le nombre de profils au plus.
@@ -344,6 +345,39 @@ pub fn choisir(dossier: &Dossier, id: &str) -> Result<(), String> {
     carnet.ecrire(dossier)
 }
 
+/// Le profil `id`, ou l'actif, avec ses clés : ce que le processus élevé reçoit.
+///
+/// # Errors
+/// Aucun profil, ou des clés qui ne se relisent plus.
+pub fn pour_le_tunnel<P: Protection>(
+    dossier: &Dossier,
+    coffre: &Coffre<'_, P>,
+    id: Option<&str>,
+) -> Result<Demande, String> {
+    let carnet = Carnet::lire(dossier);
+    let id = id.unwrap_or(&carnet.actif);
+    let profil = carnet
+        .profils
+        .iter()
+        .find(|p| p.id == id)
+        .ok_or_else(|| "aucun profil choisi : ajoute-en un dans VPN".to_owned())?;
+    let relire = |nom: String| {
+        lire_cle(coffre, &nom)
+            .ok_or_else(|| "les clés de ce profil ne se relisent plus : ressaisis-les dans VPN".to_owned())
+    };
+    Ok(Demande {
+        cle_privee: relire(nom_de_cle(&profil.id))?,
+        cle_partagee: profil
+            .cle_partagee
+            .then(|| relire(nom_de_partagee(&profil.id)))
+            .transpose()?,
+        cle_publique: profil.cle_publique.clone(),
+        serveur: profil.serveur.clone(),
+        adresses: profil.adresses.clone(),
+        entretien: profil.entretien,
+    })
+}
+
 #[cfg(test)]
 mod essais {
     use std::io;
@@ -405,6 +439,17 @@ mod essais {
             cle_partagee: cle(3),
             ..saisie()
         }
+    }
+
+    #[test]
+    fn le_tunnel_recoit_le_profil_actif_et_ses_cles() {
+        let banc = Banc::neuf();
+        assert!(pour_le_tunnel(&banc.dossier, &banc.coffre(), None).is_err());
+        banc.ajouter(&avec_partagee());
+        let demande = pour_le_tunnel(&banc.dossier, &banc.coffre(), None).unwrap();
+        assert_eq!(demande.cle_privee, cle(1));
+        assert_eq!(demande.cle_partagee, Some(cle(3)));
+        assert!(demande.adresses.iter().all(|a| a.contains('/')));
     }
 
     #[test]

@@ -7,7 +7,7 @@
   import { Fenetre, type Famille } from 'aria-interface';
   import SuiviFond from './composants/SuiviFond.svelte';
   import { motifCouloirs } from './couloirs';
-  import { apercu } from './factice.svelte';
+  import { onMount } from 'svelte';
   import { reglageFond } from './fond.svelte';
   import logo from './logo.svg';
   import Accueil from './pages/Accueil.svelte';
@@ -17,6 +17,7 @@
   import Tests from './pages/Tests.svelte';
   import Vpn from './pages/Vpn.svelte';
   import { pastillesDuNiveau } from './protection';
+  import { relire, reprendre, situation } from './situation.svelte';
 
   const familles: Famille[] = [
     {
@@ -31,8 +32,18 @@
     { titre: 'Contrôle', pages: [{ id: 'tests', titre: 'Tests' }] },
   ];
 
-  const motif = motifCouloirs(() => ({ niveau: apercu.niveau, ...reglageFond }));
-  const pastilles = $derived(pastillesDuNiveau(apercu.niveau));
+  const motif = motifCouloirs(() => ({ niveau: situation.niveau, ...reglageFond }));
+  const pastilles = $derived(pastillesDuNiveau(situation.niveau));
+
+  // L'état vient du processus élevé : relu toutes les deux secondes tant que la fenêtre se voit.
+  onMount(() => {
+    void reprendre();
+    void relire();
+    const minuterie = setInterval(() => {
+      if (!document.hidden) void relire();
+    }, 2000);
+    return () => clearInterval(minuterie);
+  });
 </script>
 
 <Fenetre {logo} {familles} {pastilles} {motif}>

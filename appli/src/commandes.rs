@@ -9,11 +9,16 @@ use aria_coeur::fenetre::{Etat, droits, fichiers};
 use aria_coeur::journal;
 use aria_coeur::secrets::{Coffre, Dpapi};
 use serde::Serialize;
-use serde_json::Value;
+use serde_json::{Value, json};
 use tauri::{AppHandle, State};
 
-use crate::ancienne;
+use crate::bascule::{self, Systeme};
+use crate::blocage;
 use crate::profils::{self, conf, saisie};
+use crate::protection::demande::Blocage;
+use crate::reprise::{self, Protection};
+use crate::verifications::{self, navigateurs};
+use crate::{ancienne, protection};
 
 /// Le nombre de fichiers `.conf` au plus pour un import.
 const FICHIERS_MAX: usize = 40;
@@ -164,4 +169,167 @@ pub fn choisir_profil(etat: State<'_, Etat>, id: String) -> Result<Vec<profils::
     profils::choisir(&etat.dossier, &id)?;
     journal::consigner(&etat.dossier, "vpn", "profil actif changé");
     Ok(carnet(&etat))
+}
+
+// La protection vit dans le processus élevé. Ces commandes tournent sur un fil à part : la fenêtre ne fige pas
+// pendant l'accord de Windows ou l'attente du serveur. Aucune n'écrit dans les réglages.
+
+fn blocage_voulu(etat: &Etat) -> Blocage {
+    let lus = reprise::lire(&etat.dossier);
+    Blocage {
+        actif: lus.blocage_pubs,
+        liste: lus.liste_blocage,
+        exceptions: lus.exceptions,
+    }
+}
+
+fn en_json(valeur: impl Serialize) -> Result<Value, String> {
+    serde_json::to_value(valeur).map_err(|_| "demande illisible".to_owned())
+}
+
+fn demander(app: &AppHandle, operation: &str, demande: Value) -> Result<Value, String> {
+    droits::demander_eleve(app, operation, demande)
+}
+
+/// Le profil `id`, ou l'actif, tel que le processus élevé le reçoit.
+fn profil_demande(etat: &Etat, id: Option<&str>) -> Result<Value, String> {
+    en_json(profils::pour_le_tunnel(&etat.dossier, &coffre(etat), id)?)
+}
+
+/// Démarre le résolveur, bascule le DNS, ouvre le tunnel du profil actif et pose le kill switch.
+#[tauri::command(async)]
+pub fn proteger(app: AppHandle, etat: State<'_, Etat>) -> Result<(), String> {
+    let demande =
+        json!({ "profil": profil_demande(&etat, None)?, "blocage": en_json(blocage_voulu(&etat))? });
+    demander(&app, protection::ACTIVER, demande).map(drop)
+}
+
+/// Retire tout et rend à Windows son DNS.
+#[tauri::command(async)]
+pub fn deproteger(app: AppHandle) -> Result<(), String> {
+    demander(&app, protection::ARRETER, Value::Null).map(drop)
+}
+
+/// Passe la protection ouverte sur le profil `id` ; au refus, le profil d'avant reste.
+#[tauri::command(async)]
+pub fn basculer_profil(app: AppHandle, etat: State<'_, Etat>, id: String) -> Result<(), String> {
+    demander(&app, protection::BASCULER, profil_demande(&etat, Some(&id))?).map(drop)
+}
+
+/// Essaie le serveur du profil `id` pendant dix secondes, sans route ni kill switch.
+#[tauri::command(async)]
+pub fn tester_profil(app: AppHandle, etat: State<'_, Etat>, id: String) -> Result<(), String> {
+    demander(&app, protection::TESTER, profil_demande(&etat, Some(&id))?).map(drop)
+}
+
+#[tauri::command(async)]
+pub fn demarrer_resolveur(app: AppHandle, etat: State<'_, Etat>) -> Result<(), String> {
+    demander(
+        &app,
+        protection::DEMARRER_RESOLVEUR,
+        en_json(blocage_voulu(&etat))?,
+    )
+    .map(drop)
+}
+
+#[tauri::command(async)]
+pub fn arreter_resolveur(app: AppHandle) -> Result<(), String> {
+    demander(&app, protection::ARRETER_RESOLVEUR, Value::Null).map(drop)
+}
+
+/// Applique les réglages enregistrés du blocage ; `forcer` retélécharge la liste.
+#[tauri::command(async)]
+pub fn appliquer_blocage(app: AppHandle, etat: State<'_, Etat>, forcer: bool) -> Result<(), String> {
+    let demande = json!({ "blocage": en_json(blocage_voulu(&etat))?, "forcer": forcer });
+    demander(&app, protection::REGLER_BLOCAGE, demande).map(drop)
+}
+
+/// Coupe le blocage `minutes` minutes ; zéro le reprend.
+#[tauri::command(async)]
+pub fn suspendre_blocage(app: AppHandle, minutes: u32) -> Result<(), String> {
+    demander(&app, protection::SUSPENDRE_BLOCAGE, json!({ "minutes": minutes })).map(drop)
+}
+
+#[tauri::command(async)]
+pub fn tester_resolveur(app: AppHandle) -> Result<Value, String> {
+    demander(&app, protection::TESTER_RESOLVEUR, Value::Null)
+}
+
+/// Ce que le processus élevé dit de la protection ; `eleve` est faux quand il n'est pas lancé : rien n'est posé.
+#[tauri::command(async)]
+pub fn etat_protection(app: AppHandle) -> Value {
+    match droits::interroger_eleve(&app, protection::LIRE_ETAT, Value::Null) {
+        Ok(mut etat) => {
+            etat["eleve"] = json!(true);
+            etat
+        }
+        Err(_) => json!({ "actif": false, "resolveur": false, "eleve": false }),
+    }
+}
+
+/// Une carte réseau et vers qui va son DNS.
+#[derive(Serialize)]
+pub struct CarteReseau {
+    nom: String,
+    serveurs: Vec<String>,
+    /// Elle n'interroge que le résolveur local.
+    aria: bool,
+}
+
+#[tauri::command(async)]
+pub fn cartes_reseau() -> Result<Vec<CarteReseau>, String> {
+    Ok(bascule::windows::Windows
+        .cartes()?
+        .into_iter()
+        .map(|c| CarteReseau {
+            aria: c.sur_la_boucle(true),
+            nom: c.nom,
+            serveurs: c.serveurs,
+        })
+        .collect())
+}
+
+#[tauri::command(async)]
+pub fn mesurer_ip() -> verifications::Adresses {
+    verifications::mesurer()
+}
+
+#[tauri::command(async)]
+pub fn lire_navigateurs() -> Vec<navigateurs::Navigateur> {
+    navigateurs::detecter()
+}
+
+// Les réglages s'écrivent sur le fil de la fenêtre, comme ceux des profils : une écriture à la fois.
+
+/// Les réglages propres de l'appli : blocage, reprise au lancement.
+#[tauri::command]
+pub fn lire_reglages_shield(etat: State<'_, Etat>) -> reprise::ReglagesShield {
+    reprise::lire(&etat.dossier)
+}
+
+/// Enregistre le blocage ; les exceptions sont mises en forme, les fausses refusées.
+#[tauri::command]
+pub fn enregistrer_blocage(
+    etat: State<'_, Etat>,
+    actif: bool,
+    liste: blocage::Liste,
+    exceptions: Vec<String>,
+) -> Result<reprise::ReglagesShield, String> {
+    if exceptions.len() > blocage::EXCEPTIONS_MAX {
+        return Err(format!("{} exceptions au plus", blocage::EXCEPTIONS_MAX));
+    }
+    if exceptions.iter().any(|e| blocage::domaine(e).is_none()) {
+        return Err("ce n'est pas un nom de domaine (exemple : suivi.exemple.fr)".to_owned());
+    }
+    reprise::modifier(&etat.dossier, |r| {
+        r.blocage_pubs = actif;
+        r.liste_blocage = liste;
+        r.exceptions = blocage::exceptions(&exceptions).into_iter().collect();
+    })
+}
+
+/// Note la protection en place, pour la reprendre au prochain lancement.
+#[tauri::command]
+pub fn retenir_protection(etat: State<'_, Etat>, derniere: Protection) -> Result<(), String> {
+    reprise::modifier(&etat.dossier, |r| r.derniere = derniere).map(drop)
 }

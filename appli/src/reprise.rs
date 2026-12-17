@@ -7,17 +7,19 @@ use std::io::Read;
 use std::path::Path;
 
 use aria_coeur::reprise::Bilan;
+
+use crate::blocage::{self, Liste};
 use aria_coeur::{Dossier, Reglages, Vitesse, donnees};
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 
 /// La taille au plus d'un ancien `reglages.json` : celle que la 0.12 acceptait.
 const TAILLE_MAX: u64 = 64 * 1024;
 /// Le nombre d'exceptions au blocage que la 0.12 gardait au plus.
-const EXCEPTIONS_MAX: usize = 200;
+const EXCEPTIONS_MAX: usize = blocage::EXCEPTIONS_MAX;
 
 /// La dernière protection choisie, réactivée au lancement.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Protection {
     #[default]
@@ -26,18 +28,9 @@ pub enum Protection {
     Discret,
 }
 
-/// La liste de blocage des pubs choisie.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize)]
-#[serde(rename_all = "lowercase")]
-pub enum Liste {
-    #[default]
-    Petite,
-    Grande,
-}
-
 /// Les réglages propres à Aria Shield, sous la clé `appli` de `reglages.json`.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
-#[serde(rename_all = "camelCase")]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default, rename_all = "camelCase")]
 pub struct ReglagesShield {
     pub reprise: bool,
     pub derniere: Protection,
@@ -91,28 +84,12 @@ impl Conversion {
     }
 }
 
-/// Un nom de domaine tel que la 0.12 l'acceptait en exception, mis en forme ; rien sinon.
-fn domaine(texte: &str) -> Option<String> {
-    let texte = texte.trim().to_lowercase();
-    let texte = texte.strip_prefix("*.").unwrap_or(&texte);
-    let texte = texte.strip_suffix('.').unwrap_or(texte);
-    let etiquette = |e: &str| {
-        (1..=63).contains(&e.len())
-            && !e.starts_with('-')
-            && !e.ends_with('-')
-            && e.bytes()
-                .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == b'-' || c == b'_')
-    };
-    let valide = (3..=253).contains(&texte.len()) && texte.contains('.') && texte.split('.').all(etiquette);
-    valide.then(|| texte.to_owned())
-}
-
 /// Les exceptions de l'ancienne version ; le booléen dit si toutes ont été gardées.
 fn exceptions(valeur: &Value) -> Option<(Vec<String>, bool)> {
     let entrees = valeur.as_array()?;
     let mut liste: Vec<String> = entrees
         .iter()
-        .filter_map(|e| e.as_str().and_then(domaine))
+        .filter_map(|e| e.as_str().and_then(blocage::domaine))
         .collect();
     let toutes = liste.len() == entrees.len();
     liste.sort();
@@ -278,6 +255,44 @@ pub fn reprendre(copie: &Path, dossier: &Dossier, bilan: &mut Bilan) {
     reprendre_avec(copie, dossier, bilan, crate::ancienne::copie_installee());
 }
 
+/// Les réglages propres tels qu'ils sont enregistrés ; un champ illisible reprend sa valeur par défaut.
+#[must_use]
+pub fn lire(dossier: &Dossier) -> ReglagesShield {
+    let appli: Map<String, Value> = Reglages::charger(dossier).de_l_appli();
+    let defaut = ReglagesShield::default();
+    let champ = |cle: &str| appli.get(cle).cloned().unwrap_or(Value::Null);
+    ReglagesShield {
+        reprise: serde_json::from_value(champ("reprise")).unwrap_or(defaut.reprise),
+        derniere: serde_json::from_value(champ("derniere")).unwrap_or(defaut.derniere),
+        blocage_pubs: serde_json::from_value(champ("blocagePubs")).unwrap_or(defaut.blocage_pubs),
+        liste_blocage: serde_json::from_value(champ("listeBlocage")).unwrap_or(defaut.liste_blocage),
+        exceptions: serde_json::from_value(champ("exceptions")).unwrap_or(defaut.exceptions),
+        verrou_demarrage: serde_json::from_value(champ("verrouDemarrage")).unwrap_or(defaut.verrou_demarrage),
+    }
+}
+
+/// Change les réglages propres par `changer`, sans toucher aux autres clés (le carnet des profils).
+///
+/// # Errors
+/// L'écriture échoue.
+pub fn modifier(
+    dossier: &Dossier,
+    changer: impl FnOnce(&mut ReglagesShield),
+) -> Result<ReglagesShield, String> {
+    let mut lus = lire(dossier);
+    changer(&mut lus);
+    let echec = |e: String| format!("réglage non enregistré : {e}");
+    let mut reglages = Reglages::charger(dossier);
+    let mut appli: Map<String, Value> = reglages.de_l_appli();
+    let Value::Object(nouveaux) = serde_json::to_value(&lus).map_err(|e| echec(e.to_string()))? else {
+        return Err(echec("forme inattendue".to_owned()));
+    };
+    appli.extend(nouveaux);
+    reglages.regler_l_appli(&appli).map_err(echec)?;
+    reglages.enregistrer(dossier).map_err(|e| echec(e.to_string()))?;
+    Ok(lus)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -369,9 +384,12 @@ mod tests {
             "é.fr",
             "http://a.fr",
         ] {
-            assert_eq!(domaine(faux), None, "{faux}");
+            assert_eq!(blocage::domaine(faux), None, "{faux}");
         }
-        assert_eq!(domaine("*.Pub.Exemple.FR."), Some("pub.exemple.fr".to_owned()));
+        assert_eq!(
+            blocage::domaine("*.Pub.Exemple.FR."),
+            Some("pub.exemple.fr".to_owned())
+        );
     }
 
     #[test]

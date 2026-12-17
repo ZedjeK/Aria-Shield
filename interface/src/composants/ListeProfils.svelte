@@ -2,9 +2,10 @@
 <script lang="ts">
   import { Bouton, Dialogue, Panneau, choisirFichiers } from 'aria-interface';
   import { onMount } from 'svelte';
-  import { choisirProfil, importerProfils, supprimerProfil, type Importe, type Profil } from '../api';
+  import { basculerProfil, choisirProfil, importerProfils, supprimerProfil, type Importe, type Profil } from '../api';
   import { carnet, chargerProfils, poserProfils } from '../carnet.svelte';
   import { bilanImport } from '../profils';
+  import { agir as agirSurLaProtection, situation } from '../situation.svelte';
   import FormulaireProfil from './FormulaireProfil.svelte';
   import Puce from './Puce.svelte';
 
@@ -28,6 +29,20 @@
     } catch (e) {
       signaler(String(e), true);
     }
+  }
+
+  // Protection ouverte, le tunnel bascule d'abord : le profil n'est retenu que si son serveur répond.
+  function utiliser(p: Profil): void {
+    const choisir = () => choisirProfil(p.id);
+    const fait = `Profil « ${p.nom} » choisi.`;
+    if (!situation.tunnel.actif) {
+      void agir(choisir, fait);
+      return;
+    }
+    void agirSurLaProtection(async () => {
+      await basculerProfil(p.id);
+      poserProfils(await choisir());
+    }, fait, signaler);
   }
 
   async function importer(): Promise<void> {
@@ -72,9 +87,7 @@
       {#if p.actif}
         <Puce ton="ok" texte="actif" />
       {:else}
-        <Bouton genre="discret" petit onclick={() => void agir(() => choisirProfil(p.id), `Profil « ${p.nom} » choisi.`)}>
-          Utiliser
-        </Bouton>
+        <Bouton genre="discret" petit desactive={situation.occupe} onclick={() => utiliser(p)}>Utiliser</Bouton>
       {/if}
       <Bouton genre="discret" petit onclick={() => (modifie = p)}>Modifier</Bouton>
       <Bouton genre="discret" petit onclick={() => (aSupprimer = p)}>Supprimer</Bouton>

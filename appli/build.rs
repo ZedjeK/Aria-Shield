@@ -18,6 +18,22 @@ const COMMANDES_APPLI: &[&str] = &[
     "importer_profils",
     "supprimer_profil",
     "choisir_profil",
+    "proteger",
+    "deproteger",
+    "basculer_profil",
+    "tester_profil",
+    "etat_protection",
+    "demarrer_resolveur",
+    "arreter_resolveur",
+    "appliquer_blocage",
+    "suspendre_blocage",
+    "tester_resolveur",
+    "cartes_reseau",
+    "mesurer_ip",
+    "lire_navigateurs",
+    "lire_reglages_shield",
+    "enregistrer_blocage",
+    "retenir_protection",
 ];
 
 fn main() {

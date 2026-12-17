@@ -3,14 +3,15 @@
   import { Bouton, Panneau } from 'aria-interface';
   import Exemple from '../composants/Exemple.svelte';
   import Puce from '../composants/Puce.svelte';
-  import { PAS_ENCORE, apercu } from '../factice.svelte';
+  import { PAS_ENCORE } from '../factice.svelte';
+  import { situation } from '../situation.svelte';
 
   interface Props {
     signaler: (texte: string, erreur?: boolean) => void;
   }
 
   let { signaler }: Props = $props();
-  const protege = $derived(apercu.niveau === 'discret');
+  const protege = $derived(situation.niveau === 'discret');
   const pasEncore = () => signaler(PAS_ENCORE);
 </script>
 

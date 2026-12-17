@@ -312,6 +312,10 @@ pub struct CoupeCircuit {
     moteur: HANDLE,
 }
 
+// SAFETY : une session WFP appartient au processus, pas au fil qui l'a ouverte ; une seule valeur la tient.
+#[allow(unsafe_code)]
+unsafe impl Send for CoupeCircuit {}
+
 impl CoupeCircuit {
     /// Ouvre la session dynamique.
     #[allow(unsafe_code)]

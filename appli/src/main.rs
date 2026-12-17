@@ -6,18 +6,21 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod ancienne;
+mod bascule;
+mod blocage;
 mod commandes;
-#[allow(dead_code)]
 mod coupe_circuit;
 mod profils;
+mod protection;
 mod reprise;
-// Écrit et essayé, pas encore branché : l'opération « protéger » l'appellera (issue #50).
-#[allow(dead_code)]
+mod resolveur;
 mod tunnel;
+mod verifications;
 
 use std::path::PathBuf;
 
 use aria_coeur::canal::OperationPermanente;
+use aria_coeur::droits::DllLivree;
 use aria_coeur::fenetre::icone::EntreeMenu;
 use aria_coeur::fenetre::{self, Appli};
 use aria_coeur::identite::Identite;
@@ -43,7 +46,28 @@ const IDENTITE: Identite = Identite {
 const MENU_ICONE: &[EntreeMenu] = &[EntreeMenu::aller_a("accueil", "Accueil")];
 
 /// La liste fermée de ce que le processus élevé sait faire (docs/FICHE.md, « Opérations du processus élevé »).
-const OPERATIONS: &[(&str, OperationPermanente)] = &[(ancienne::OPERATION, ancienne::retirer_eleve)];
+const OPERATIONS: &[(&str, OperationPermanente)] = &[
+    (ancienne::OPERATION, ancienne::retirer_eleve),
+    (protection::ACTIVER, protection::activer_eleve),
+    (protection::ARRETER, protection::arreter_eleve),
+    (protection::BASCULER, protection::basculer_eleve),
+    (protection::TESTER, protection::tester_eleve),
+    (protection::LIRE_ETAT, protection::lire_etat_eleve),
+    (
+        protection::DEMARRER_RESOLVEUR,
+        protection::demarrer_resolveur_eleve,
+    ),
+    (protection::ARRETER_RESOLVEUR, protection::arreter_resolveur_eleve),
+    (protection::REGLER_BLOCAGE, protection::regler_blocage_eleve),
+    (protection::SUSPENDRE_BLOCAGE, protection::suspendre_blocage_eleve),
+    (protection::TESTER_RESOLVEUR, protection::tester_resolveur_eleve),
+];
+
+/// La bibliothèque du pilote WireGuard, livrée à côté de l'exe (décision 0020) : build.ps1 la pose.
+const BIBLIOTHEQUES: &[DllLivree] = &[DllLivree {
+    nom: tunnel::wgnt::NOM_DLL,
+    sha256: tunnel::wgnt::EMPREINTE,
+}];
 
 /// Ce que le socle ne peut pas savoir avant de ranger les fichiers de la 0.12.
 const AVERTISSEMENT_ANCIENNE: &str = "Ne relance plus la version 0.12 : elle réécrirait tes réglages à son ancien \
@@ -65,7 +89,23 @@ fn main() {
             commandes::enregistrer_profil,
             commandes::importer_profils,
             commandes::supprimer_profil,
-            commandes::choisir_profil
+            commandes::choisir_profil,
+            commandes::proteger,
+            commandes::deproteger,
+            commandes::basculer_profil,
+            commandes::tester_profil,
+            commandes::etat_protection,
+            commandes::demarrer_resolveur,
+            commandes::arreter_resolveur,
+            commandes::appliquer_blocage,
+            commandes::suspendre_blocage,
+            commandes::tester_resolveur,
+            commandes::cartes_reseau,
+            commandes::mesurer_ip,
+            commandes::lire_navigateurs,
+            commandes::lire_reglages_shield,
+            commandes::enregistrer_blocage,
+            commandes::retenir_protection
         ],
     )
     .menu_icone(MENU_ICONE)
@@ -74,7 +114,8 @@ fn main() {
     // Installée dans Program Files ; l'interface tourne sans droits (docs/FICHE.md). Les opérations du métier
     // s'ajoutent à la liste.
     .elevee_en_permanence()
-    .operations_permanentes(OPERATIONS, None)
+    .dll_livrees(BIBLIOTHEQUES)
+    .operations_permanentes(OPERATIONS, Some(protection::arreter))
     .ancienne_version(ancienne::restes())
     .avertir_ancienne_version(AVERTISSEMENT_ANCIENNE)
     // Les réglages de l'appli nomment des domaines : le diagnostic ne les recopie pas.

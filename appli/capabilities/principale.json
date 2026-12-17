@@ -9,6 +9,22 @@
     "allow-enregistrer-profil",
     "allow-importer-profils",
     "allow-supprimer-profil",
-    "allow-choisir-profil"
+    "allow-choisir-profil",
+    "allow-proteger",
+    "allow-deproteger",
+    "allow-basculer-profil",
+    "allow-tester-profil",
+    "allow-etat-protection",
+    "allow-demarrer-resolveur",
+    "allow-arreter-resolveur",
+    "allow-appliquer-blocage",
+    "allow-suspendre-blocage",
+    "allow-tester-resolveur",
+    "allow-cartes-reseau",
+    "allow-mesurer-ip",
+    "allow-lire-navigateurs",
+    "allow-lire-reglages-shield",
+    "allow-enregistrer-blocage",
+    "allow-retenir-protection"
   ]
 }
