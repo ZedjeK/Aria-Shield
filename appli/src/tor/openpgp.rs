@@ -428,9 +428,9 @@ mod tests {
     use super::*;
 
     /// Une clé jetable fabriquée pour les essais : elle ne protège rien.
-    const CLE: &[u8] = include_bytes!("essai/cle.gpg");
-    const DONNEES: &[u8] = include_bytes!("essai/donnees.bin");
-    const SIGNATURE: &[u8] = include_bytes!("essai/donnees.asc");
+    const CLE: &[u8] = include_bytes!("echantillons/cle.gpg");
+    const DONNEES: &[u8] = include_bytes!("echantillons/donnees.bin");
+    const SIGNATURE: &[u8] = include_bytes!("echantillons/donnees.asc");
 
     fn primaire() -> [u8; 20] {
         empreinte("E3D1755A002E7A27042FDE37E1CF4B12E0D623E4").unwrap()

@@ -27,4 +27,4 @@ Cargo.lock        text eol=lf
 package-lock.json text eol=lf
 # Clés et signatures OpenPGP, et leurs jeux d'essai : au bit près
 *.gpg   binary
-appli/src/tor/essai/* binary
+appli/src/tor/echantillons/* binary
