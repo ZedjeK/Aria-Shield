@@ -9,6 +9,7 @@ mod ancienne;
 mod commandes;
 #[allow(dead_code)]
 mod coupe_circuit;
+mod profils;
 mod reprise;
 // Écrit et essayé, pas encore branché : l'opération « protéger » l'appellera (issue #50).
 #[allow(dead_code)]
@@ -59,7 +60,12 @@ fn main() {
         tauri::generate_context!(),
         tauri::generate_handler![
             commandes::etat_ancienne_version,
-            commandes::retirer_ancienne_version
+            commandes::retirer_ancienne_version,
+            commandes::lire_profils,
+            commandes::enregistrer_profil,
+            commandes::importer_profils,
+            commandes::supprimer_profil,
+            commandes::choisir_profil
         ],
     )
     .menu_icone(MENU_ICONE)

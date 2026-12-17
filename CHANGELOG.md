@@ -9,6 +9,8 @@ sont dans `docs/releases/`.
 
 - L'appli repart sur le socle commun des applis Aria (Rust, Tauri et Svelte), à la place de Go et Wails.
 - Les réglages de la 0.12 sont repris à la première ouverture ; ses restes se retirent avec ton accord.
+- Profils VPN : les clés sont chiffrées une par une ; le reste d'un profil (serveur, adresses, clé publique) se lit
+  maintenant en clair dans les réglages de l'appli, et le diagnostic exporté ne le recopie pas.
 
 ## 0.12.1 (2026-12-15)
 

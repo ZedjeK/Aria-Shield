@@ -15,9 +15,11 @@ custom-protocol = ["tauri/custom-protocol"]
 tauri-build = { version = "2.7.6", features = [] }
 
 [dependencies]
+base64 = "0.23.1"
+getrandom = "0.4.3"
 # Le socle partagé des applis Aria (décision 0007). Dans le dépôt modèle, par son chemin ; init.ps1 le remplace par
 # la dépendance git du dépôt modèle, épinglée par le tag de sa version.
-aria-coeur = { git = "https://github.com/ZedjeK/Aria-Modele", tag = "v2.14.0", features = ["fenetre", "droits"] }
+aria-coeur = { git = "https://github.com/ZedjeK/Aria-Modele", tag = "v2.14.0", features = ["fenetre", "droits", "fichiers"] }
 serde = { version = "1.0.229", features = ["derive"] }
 serde_json = "1.0.157"
 sha2 = "0.11.1"
@@ -39,9 +41,10 @@ windows = { version = "0.62.2", features = [
 ] }
 winreg = "0.56.0"
 
-# Pour l'essai du kill switch : lier une connexion à une carte réseau avant de l'ouvrir.
+# socket2, pour l'essai du kill switch : lier une connexion à une carte réseau avant de l'ouvrir.
 [dev-dependencies]
 socket2 = "0.6.5"
+tempfile = "3.27.0"
 
 [lints]
 workspace = true

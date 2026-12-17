@@ -52,12 +52,15 @@ name = "aria-appli"
 version = "0.1.0"
 dependencies = [
  "aria-coeur",
+ "base64 0.23.1",
+ "getrandom 0.4.3",
  "serde",
  "serde_json",
  "sha2 0.11.1",
  "socket2",
  "tauri",
  "tauri-build",
+ "tempfile",
  "windows",
  "winreg",
 ]

@@ -8,11 +8,6 @@ export const apercu = $state<{ niveau: Niveau }>({ niveau: 'aucun' });
 /** Ce que dit un bouton dont le métier n'est pas encore là. */
 export const PAS_ENCORE = 'Aperçu : cette action arrive avec le métier.';
 
-export const PROFILS = [
-  { id: 'nl', nom: 'Exemple Pays-Bas', serveur: '203.0.113.10:51820', actif: true },
-  { id: 'ch', nom: 'Exemple Suisse', serveur: '203.0.113.20:51820', actif: false },
-] as const;
-
 export const CARTES = [
   { nom: 'Ethernet', avec: '127.0.0.1', sans: '203.0.113.1' },
   { nom: 'Wi-Fi', avec: '127.0.0.1', sans: '203.0.113.1' },

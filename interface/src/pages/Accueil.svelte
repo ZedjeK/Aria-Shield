@@ -4,10 +4,12 @@
 -->
 <script lang="ts">
   import { Bouton, CarteChoix, Panneau, type Identite } from 'aria-interface';
+  import { onMount } from 'svelte';
+  import { carnet, chargerProfils } from '../carnet.svelte';
   import Exemple from '../composants/Exemple.svelte';
   import Puce from '../composants/Puce.svelte';
   import Restes012 from '../composants/Restes012.svelte';
-  import { PAS_ENCORE, PROFILS, apercu } from '../factice.svelte';
+  import { PAS_ENCORE, apercu } from '../factice.svelte';
   import { moteurs, titreDuNiveau } from '../protection';
 
   interface Props {
@@ -21,7 +23,9 @@
   let mode = $state<'discret' | 'fantome'>('discret');
   const titre = $derived(titreDuNiveau(apercu.niveau));
   const protege = $derived(apercu.niveau === 'discret');
-  const profil = PROFILS.find((p) => p.actif);
+  const profil = $derived(carnet.profils.find((p) => p.actif));
+
+  onMount(() => void chargerProfils());
 </script>
 
 <h1>Accueil</h1>
@@ -55,7 +59,7 @@
       {:else if protege}
         Tunnel, kill switch et DNS de Windows sont actifs. Tout revient comme avant à la désactivation.
       {:else}
-        Résolveur, DNS de Windows, tunnel vers {profil?.nom} et kill switch, en un clic.
+        Résolveur, DNS de Windows, tunnel vers {profil?.nom ?? 'ton VPN'} et kill switch, en un clic.
       {/if}
     </p>
     <div class="actions">

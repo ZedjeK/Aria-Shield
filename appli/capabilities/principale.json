@@ -4,6 +4,11 @@
   "windows": ["principale"],
   "permissions": [
     "allow-etat-ancienne-version",
-    "allow-retirer-ancienne-version"
+    "allow-retirer-ancienne-version",
+    "allow-lire-profils",
+    "allow-enregistrer-profil",
+    "allow-importer-profils",
+    "allow-supprimer-profil",
+    "allow-choisir-profil"
   ]
 }
