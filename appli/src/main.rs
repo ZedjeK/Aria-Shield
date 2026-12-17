@@ -7,6 +7,8 @@
 
 mod ancienne;
 mod commandes;
+#[allow(dead_code)]
+mod coupe_circuit;
 mod reprise;
 // Écrit et essayé, pas encore branché : l'opération « protéger » l'appellera (issue #50).
 #[allow(dead_code)]

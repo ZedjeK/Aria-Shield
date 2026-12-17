@@ -31,11 +31,17 @@ windows = { version = "0.62.2", features = [
     "Win32_NetworkManagement_WindowsFilteringPlatform",
     "Win32_Networking_WinSock",
     "Win32_Security",
+    "Win32_Security_Authorization",
     "Win32_System_LibraryLoader",
     "Win32_System_Rpc",
     "Win32_System_SystemInformation",
+    "Win32_System_Threading",
 ] }
 winreg = "0.56.0"
+
+# Pour l'essai du kill switch : lier une connexion à une carte réseau avant de l'ouvrir.
+[dev-dependencies]
+socket2 = "0.6.5"
 
 [lints]
 workspace = true
