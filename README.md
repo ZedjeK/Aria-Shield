@@ -1,6 +1,6 @@
 <p align="center">
   <img src="docs/logo.png" width="160"
-    alt="Logo d'Aria Shield : le A néon de la famille Aria dans sa cartouche, avec un bouclier orange">
+    alt="Logo d'Aria Shield : le A néon de la famille Aria dans sa cartouche, avec un bouclier orange mi-parti">
 </p>
 
 <h1 align="center">Aria Shield</h1>

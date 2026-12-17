@@ -20,6 +20,7 @@
 <path d="M3 112H157V157H3z" fill="#FF8A1F"/>
 <g transform="translate(80 134.5) scale(1.62)" color="#120900" stroke="#120900" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round">
 <path d="M 0 -10.5 L 9 -7.2 L 9 -0.5 C 9 5 5.3 8.6 0 10.5 C -5.3 8.6 -9 5 -9 -0.5 L -9 -7.2 Z"/>
+<path d="M 0 -10.5 L 9 -7.2 L 9 -0.5 C 9 5 5.3 8.6 0 10.5 Z" fill="currentColor"/>
 </g>
 <path d="M6 3H124L157 36V157H3V6z" fill="none" stroke="#7DF9FF" stroke-width="6" stroke-linejoin="round"/>
 </svg>
