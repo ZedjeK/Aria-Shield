@@ -25,6 +25,8 @@
     "allow-lire-navigateurs",
     "allow-lire-reglages-shield",
     "allow-enregistrer-blocage",
-    "allow-retenir-protection"
+    "allow-retenir-protection",
+    "allow-enregistrer-verrou",
+    "allow-appliquer-verrou"
   ]
 }

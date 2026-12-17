@@ -3,6 +3,7 @@
 //! les droits administrateur : il tourne dans le processus élevé.
 
 pub mod regles;
+pub mod verrou;
 
 use std::ffi::c_void;
 use std::os::windows::ffi::OsStrExt;
@@ -230,6 +231,8 @@ fn poser_filtre(
     sous_couche: GUID,
     regle: &Regle,
     identite: &Identite,
+    // La clé d'un filtre persistant, pour le retrouver ; rien pour un filtre de session.
+    persistant: Option<GUID>,
 ) -> Result<(), String> {
     let mut reserve = Reserve::default();
     let mut conditions: Vec<_> = regle
@@ -240,11 +243,15 @@ fn poser_filtre(
     let mut nom = large(regle.nom);
     let filtre = wfp::FWPM_FILTER0 {
         displayData: libelle(&mut nom),
-        flags: if regle.dure {
-            wfp::FWPM_FILTER_FLAG_CLEAR_ACTION_RIGHT
-        } else {
-            wfp::FWPM_FILTER_FLAG_NONE
+        flags: {
+            let dur = if regle.dure {
+                wfp::FWPM_FILTER_FLAG_CLEAR_ACTION_RIGHT
+            } else {
+                wfp::FWPM_FILTER_FLAG_NONE
+            };
+            persistant.map_or(dur, |_| dur | wfp::FWPM_FILTER_FLAG_PERSISTENT)
         },
+        filterKey: persistant.unwrap_or_default(),
         providerKey: &raw mut fournisseur,
         layerKey: match regle.couche {
             Couche::SortieV4 => wfp::FWPM_LAYER_ALE_AUTH_CONNECT_V4,
@@ -304,7 +311,7 @@ fn poser_tout(moteur: HANDLE, regles: &[Regle], identite: &Identite) -> Result<(
     )?;
     regles
         .iter()
-        .try_for_each(|r| poser_filtre(moteur, cle_fournisseur, cle_sous_couche, r, identite))
+        .try_for_each(|r| poser_filtre(moteur, cle_fournisseur, cle_sous_couche, r, identite, None))
 }
 
 /// Le kill switch posé. Le laisser tomber le retire ; la mort du processus aussi.
@@ -342,14 +349,14 @@ impl CoupeCircuit {
 
     /// Pose les filtres dans une transaction ; `valider` faux : la joue puis l'annule, sans rien laisser.
     #[allow(unsafe_code)]
-    fn poser(&self, carte: u64, valider: bool) -> Result<(), String> {
+    fn poser(&self, carte: u64, sous_verrou: bool, valider: bool) -> Result<(), String> {
         let identite = Identite::courante()?;
         // SAFETY : la session est ouverte.
         verifier(
             unsafe { wfp::FwpmTransactionBegin0(self.moteur, 0) },
             "la transaction",
         )?;
-        let pose = poser_tout(self.moteur, &regles::regles(carte), &identite);
+        let pose = poser_tout(self.moteur, &regles::regles(carte, sous_verrou), &identite);
         if pose.is_ok() && valider {
             // SAFETY : la transaction ouverte ci-dessus.
             return verifier(
@@ -367,9 +374,9 @@ impl CoupeCircuit {
     ///
     /// # Errors
     /// Les droits manquent, ou le pare-feu refuse une règle : aucune n'est alors posée.
-    pub fn activer(carte: u64) -> Result<Self, String> {
+    pub fn activer(carte: u64, sous_verrou: bool) -> Result<Self, String> {
         let coupe_circuit = Self::ouvrir()?;
-        coupe_circuit.poser(carte, true)?;
+        coupe_circuit.poser(carte, sous_verrou, true)?;
         Ok(coupe_circuit)
     }
 }
@@ -403,7 +410,7 @@ mod essais {
     #[ignore = "demande les droits administrateur : à jouer dans Windows Sandbox"]
     fn les_regles_sont_acceptees_dans_une_transaction_annulee() {
         dans_le_bac();
-        CoupeCircuit::ouvrir().unwrap().poser(1, false).unwrap();
+        CoupeCircuit::ouvrir().unwrap().poser(1, false, false).unwrap();
     }
 
     /// Tente de sortir par la carte réseau elle-même, hors du tunnel, et note le résultat : jouée par le script du
@@ -461,7 +468,7 @@ mod essais {
         )
         .unwrap();
         carte.monter(true).unwrap();
-        let _coupe_circuit = CoupeCircuit::activer(carte.luid()).unwrap();
+        let _coupe_circuit = CoupeCircuit::activer(carte.luid(), false).unwrap();
         std::fs::write(&pret, b"pret").unwrap();
         loop {
             let envoyes = carte.etat().unwrap().envoyes;

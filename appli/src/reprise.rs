@@ -7,8 +7,10 @@ use std::io::Read;
 use std::path::Path;
 
 use aria_coeur::reprise::Bilan;
+use aria_coeur::secrets::{Coffre, Dpapi};
 
 use crate::blocage::{self, Liste};
+use crate::reprise_profils;
 use aria_coeur::{Dossier, Reglages, Vitesse, donnees};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
@@ -231,12 +233,13 @@ fn reprendre_avec(copie: &Path, dossier: &Dossier, bilan: &mut Bilan, demarrait_
             Err(e) => bilan.non_repris.push(format!("réglages : {e}")),
         },
     }
-    if copie.join("vpn-profiles.bin").is_file() {
-        bilan.non_repris.push(
-            "profils VPN : gardés à leur place, ils seront repris avec le tunnel (version à venir)"
-                .to_owned(),
-        );
-    }
+    reprise_profils::reprendre(
+        copie,
+        dossier,
+        &Coffre::du_dossier(dossier, &Dpapi),
+        bilan,
+        reprise_profils::dechiffrer,
+    );
     if copie.join("TorBrowser").is_dir() {
         bilan.non_repris.push(
             "Tor Browser : gardé à sa place, il sera repris avec le mode Fantôme (version à venir)"

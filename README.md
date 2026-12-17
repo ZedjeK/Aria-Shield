@@ -38,166 +38,148 @@
 
 ## Ce qu'il fait
 
-Une ou deux phrases d'accroche : ce que l'appli fait pour toi, en clair, sans jargon. Puis l'essentiel, une puce par
-idée, qui commence par son accroche en gras :
+Aria Shield réunit sur ton PC un résolveur DNS à toi et un VPN WireGuard avec kill switch, les active en un clic,
+vérifie qu'ils tiennent, et laisse Windows comme avant quand tu les coupes.
 
-- **Ce qu'on y gagne** : comment l'appli le fait, en une ou deux lignes.
+- **Ton DNS chez toi** : Unbound résout en récursion complète, avec DNSSEC, sans aucun DNS tiers.
+- **Tout le trafic dans le tunnel** : avec la configuration de ton fournisseur VPN, et un kill switch qui bloque tout
+  ce qui voudrait sortir à côté.
+- **Plusieurs profils** (20 au plus) : importe les fichiers `.conf`, teste un serveur, change de pays sans couper la
+  protection.
+- **Pubs et traceurs bloqués** (en option) : une liste [OISD](https://oisd.nl), petite ou grande, pour tout Windows ;
+  tes exceptions, une pause de 10 minutes et un compteur.
+- **Des tests qui prouvent** : passage de Windows par le résolveur, DNSSEC, fuite d'IP en IPv4 et IPv6, navigateurs
+  dont le « DNS sécurisé » contourne Aria.
 
-Ce qu'il ne fait pas, par choix : les non-objectifs de la fiche projet, en une phrase.
+Il ne fait pas, par choix : ni fournisseur VPN fourni, ni autre protocole que WireGuard, ni DNS tiers, ni télémétrie.
 
 ## Avant de commencer
 
-Windows 11, ou Windows 10 22H2, en 64 bits. L'appli ne demande rien d'autre à
-installer : WebView2, le moteur d'affichage de Windows, y est déjà présent (s'il
-manque, voir « Si ça ne marche pas »). Droits, ports et matériel nécessaires.
+Windows 11, ou Windows 10 22H2, en 64 bits, avec WebView2 (déjà présent sous Windows 11 ; voir « Si ça ne marche
+pas »). Il te faut un compte administrateur : régler le DNS, créer la carte du VPN et poser le pare-feu l'exigent.
+L'interface tourne sans droits ; un processus à part les demande quand tu actives une protection. Unbound écoute sur
+le port 53 de la boucle locale seulement : il ne doit pas être déjà pris.
 
 ## Installation
 
 1. Télécharge `Aria-Shield-<version>.zip` depuis la page des versions.
 2. Décompresse d'abord le zip en entier : clic droit, « Extraire tout ».
-   Lancé depuis l'aperçu du zip dans l'Explorateur, l'exe ne s'installe pas : il
-   te demande de décompresser d'abord.
-3. Lance `Aria-Shield.exe` depuis le dossier obtenu. L'appli s'installe avant
-   de s'ouvrir :
-   - **Installer** range l'exe et ses fichiers dans
-     `%USERPROFILE%\.Aria-Shield\programme`, garde la version précédente, puis
-     relance l'appli depuis là. La case « Créer un raccourci sur le Bureau »,
-     décochée d'office, ajoute un raccourci sur ton Bureau seulement ; un
-     raccourci du même nom qui pointe vers un autre programme reste tel quel.
+3. Lance `Aria-Shield.exe` depuis le dossier obtenu. L'appli propose de s'installer :
+   - **Installer** la range dans `%ProgramFiles%\Aria-Shield`, avec l'accord de Windows, puis la relance. La case
+     « Créer un raccourci sur le Bureau » est décochée d'office.
    - **Annuler** ferme l'appli sans rien installer.
 
-   Le dossier décompressé ne sert plus ensuite : tu peux le supprimer.
-
-Si Windows ou ton antivirus bloque l'exe, voir « Si ça ne marche pas ».
+Le dossier décompressé ne sert plus ensuite : tu peux le supprimer.
 
 ## Si ça ne marche pas
 
-- **« WebView2 n'est pas installé »** : WebView2 est le moteur d'affichage de
-  Windows qui dessine la fenêtre de l'appli. Il ne manque que rarement, sur
-  certains Windows 10. L'appli propose d'ouvrir la page de Microsoft : installe
-  « Microsoft Edge WebView2 Runtime », puis relance l'appli. La page :
-  https://developer.microsoft.com/microsoft-edge/webview2/consumer/
-- **« Windows a protégé votre ordinateur »** (SmartScreen) : l'exe n'est pas
-  signé, et Windows se méfie d'un exe qu'il voit peu. Clique sur « Informations
-  complémentaires », puis sur « Exécuter quand même ».
-- **Le contrôle intelligent des applications bloque l'exe** : sur un PC où il
-  est actif, Windows refuse un exe non signé, sans exception possible pour une
-  seule appli. Tant qu'elle n'est pas signée, l'appli ne peut pas s'y lancer.
-- **L'antivirus met l'exe en quarantaine** : un exe récent et non signé est
-  parfois pris pour suspect. Vérifie d'abord qu'il vient de la page des versions
-  de ce dépôt : l'empreinte du zip (`Get-FileHash`) doit être celle du fichier
-  `.sha256` publié avec la version, et `gh attestation verify` confirme sa
-  provenance (voir les notes de version). Restaure-le ensuite depuis la
-  quarantaine, et signale le faux positif à l'éditeur de ton antivirus.
-- **« Aria Shield doit d'abord être décompressé »** : l'exe a été lancé depuis
-  l'aperçu du zip, et l'Explorateur n'en a extrait que l'exe, sans les fichiers
-  livrés à côté de lui. Ferme le message, décompresse le zip en entier (clic
-  droit, « Extraire tout »), puis lance l'exe du dossier obtenu.
+- **« WebView2 n'est pas installé »** : installe « Microsoft Edge WebView2 Runtime » depuis
+  https://developer.microsoft.com/microsoft-edge/webview2/consumer/, puis relance.
+- **« Windows a protégé votre ordinateur »** (SmartScreen) : l'exe n'est pas signé. « Informations complémentaires »,
+  puis « Exécuter quand même ».
+- **Le contrôle intelligent des applications bloque l'exe** : sur un PC où il est actif, Windows refuse un exe non
+  signé, sans exception possible.
+- **L'antivirus met l'exe en quarantaine** : vérifie que le zip vient de la page des versions de ce dépôt, que son
+  empreinte (`Get-FileHash`) est celle du fichier `.sha256` et que `gh attestation verify` la confirme.
+- **Plus rien ne sort après un redémarrage** : le verrou au démarrage est posé et la protection n'est pas remontée.
+  Lance `"%ProgramFiles%\Aria-Shield\Aria-Shield.exe" --deverrouiller` et accepte la demande de Windows.
+- **Le DNS reste sur 127.0.0.1** après un arrêt brutal : page « Résolveur DNS », onglet « Cartes réseau », « Remettre
+  mon DNS », ou « Tout restaurer » sur l'Accueil.
 
-Pour signaler un problème : dans l'appli, page « Journal », bouton « Exporter le
-diagnostic ». Le texte copié (version, Windows, réglages, dernières lignes du
-journal) ne contient aucun secret, et le chemin de ton profil Windows y devient
-`%USERPROFILE%`. Relis-le avant de le coller dans le formulaire de bug du dépôt :
-des noms de fichiers que tu as choisis peuvent y figurer. L'appli n'envoie rien
-elle-même.
+Pour signaler un problème : page « Journal », bouton « Exporter le diagnostic ». Le texte copié ne contient aucun
+secret, et les réglages de l'appli (domaines, profils) n'y sont pas recopiés. Relis-le avant de le coller dans le
+formulaire de bug du dépôt.
 
 ## Premiers pas
 
-Au premier lancement, un assistant présente l'appli et règle l'essentiel ; il se
-rouvre depuis les Paramètres. Ce que l'appli fait ensuite, étape par étape.
+1. **VPN** : télécharge une configuration WireGuard chez ton fournisseur, puis « Importer un .conf », ou saisis ses
+   valeurs à la main. « Tester la connexion » joint le serveur sans toucher à ton réseau.
+2. **Accueil** : « Activer la protection ». Le tunnel, le kill switch, le résolveur et le DNS de Windows se mettent
+   en place ensemble ; au premier échec, tout revient comme avant.
+3. **Tests** : vérifie qu'aucune fuite ne passe et repère les navigateurs qui contournent le résolveur.
+
+Sans VPN : page « Résolveur DNS », « Démarrer le résolveur ». Ton IP reste alors visible.
 
 ## Au quotidien
 
-Section optionnelle : supprime-la si elle reste vide.
+- **Changer de serveur** : page VPN, « Utiliser » sur un autre profil. Le kill switch reste posé pendant le
+  changement ; si le nouveau serveur ne répond pas, le profil d'avant revient.
+- **Tout remettre** : « Tout restaurer » sur l'Accueil.
+- **En fond** : fermer la fenêtre range l'appli dans la zone de notification sans rien couper. Le menu de son icône
+  active, désactive, suspend le blocage et ouvre une page. « Quitter » coupe la protection et rend ton DNS.
+- **Au démarrage** : « Démarrer avec Windows » et « Réactiver ma dernière protection » (Paramètres) la remontent à
+  l'ouverture de session.
+- **Verrou au démarrage** (désactivé par défaut) : rien ne sort avant que la protection soit remontée. Il demande
+  les deux réglages précédents et un profil dont le serveur est une adresse IP.
 
 ## Où sont tes données
 
-Tout est dans `%USERPROFILE%\.Aria-Shield` :
+Dans `%USERPROFILE%\.Aria-Shield` :
 
-- `reglages.json` : tes réglages ;
+- `reglages.json` : tes réglages, et les profils VPN sans leurs clés (nom, serveur, adresses, clé publique) ;
+- `secrets\` : les clés privées et partagées, chiffrées une par une pour ton compte Windows ;
 - `journal.json` : les 500 dernières opérations ;
-- `sauvegardes\` : une copie datée avant chaque modification, et la version précédente de l'appli ; une copie
-  se restaure depuis la page « Journal », après une copie de l'état actuel ;
-- `recents.json` : les derniers fichiers que tu as ouverts (supprime la ligne si l'appli n'en garde pas) ;
-- `secrets\` : ce que l'appli garde de secret, chiffré pour ton compte Windows (supprime la ligne si elle n'en
-  garde pas) ;
-- `cache\` : données de l'interface et fichiers de travail, recréés au besoin ;
-- `programme\` : l'appli installée.
+- `sauvegardes\` : une copie datée avant chaque modification, et la version précédente de l'appli ;
+- `cache\` : données de l'interface, recréées au besoin.
 
-Supprimer ce dossier efface tes réglages et tes données : l'appli repart à neuf.
-Pour retirer l'appli elle-même, passe d'abord par « Désinstaller » (voir plus bas).
+Ailleurs :
+
+- `%ProgramFiles%\Aria-Shield` : l'appli, Unbound et le pilote WireGuard ;
+- `%ProgramData%\AriaShield`, réservé aux administrateurs : configuration, clé racine et journal d'Unbound, liste de
+  blocage, photo de ton DNS d'origine.
 
 ## Désinstaller
 
-Dans les paramètres, le panneau « Installation » a un bouton « Désinstaller ». Il
-retire tout ce que l'appli a écrit hors de son dossier de données :
-
-- le démarrage avec Windows, si l'appli en a un (ses entrées dans le registre de
-  ton compte) ;
-- le raccourci du Bureau, seulement s'il pointe vers l'appli ;
-- les fichiers de l'appli dans `programme\`, une fois l'appli fermée ; ce que tu
-  y as ajouté toi-même reste. Pour cela, l'appli laisse une copie de son exe
-  dans `cache\` : elle part avec le dossier de données.
-
-Tes données restent dans `%USERPROFILE%\.Aria-Shield`, et l'appli te dit où
-elles sont : pour tout effacer, supprime ce dossier une fois l'appli fermée.
-
-Avec une version qui n'a pas encore ce bouton : décoche d'abord « Démarrer avec
-Windows » dans les paramètres (sinon son entrée reste dans le registre), quitte
-l'appli, puis supprime le raccourci du Bureau s'il existe et le dossier
-`programme\` du dossier de données.
-Tes données restent tant que tu ne supprimes pas tout le dossier de données.
+Dans les Paramètres, panneau « Installation », bouton « Désinstaller ». Coupe d'abord la protection et le verrou.
+L'appli retire ses fichiers de `%ProgramFiles%`, son démarrage avec Windows et son raccourci. Tes données restent dans
+`%USERPROFILE%\.Aria-Shield`, et le dossier `%ProgramData%\AriaShield` reste aussi : supprime-les pour tout effacer
+(le second demande les droits administrateur).
 
 ## Mises à jour
 
-Au lancement, l'appli regarde s'il existe une nouvelle version : une seule
-requête, vers la page des versions de ce dépôt sur GitHub, sans rien qui
-t'identifie. Une case des paramètres coupe cette recherche.
-
-Quand une version plus récente existe, un bandeau « Mise à jour disponible »
-s'affiche en haut de la fenêtre ; « Voir » ouvre le détail et les notes de
-version. Rien ne se télécharge ni ne s'installe sans ton clic sur « Installer la
-mise à jour ». L'appli télécharge alors le zip de la version, vérifie sa taille
-et son empreinte, garde ta version actuelle dans `sauvegardes\versions\`, met
-la nouvelle à sa place et se relance.
-
-Pour revenir à la version précédente : quitte l'appli, puis copie les fichiers
-de `sauvegardes\versions\<version>\` à la place de ceux de l'appli.
+Au lancement, l'appli regarde s'il existe une nouvelle version : une requête vers la page des versions de ce dépôt,
+désactivable dans les Paramètres. Rien ne se télécharge ni ne s'installe sans ton clic ; le zip est vérifié (taille et
+empreinte), et la version précédente gardée. La mise à jour attend que la protection soit désactivée.
 
 ## Sécurité
 
-- **Droits** : l'appli se lance sans droits administrateur.
-- **Connexions sortantes** : `api.github.com` pour chercher une mise à jour (si
-  la case est cochée), puis `github.com` et son serveur de fichiers pour la
-  télécharger, sur ton clic. Ajoute ici celles propres à l'appli, destination
-  par destination.
-- **Secrets** : chiffrés avec la protection des données de Windows (DPAPI) pour
-  ton compte, un fichier par secret dans `secrets\`. Une autre appli lancée sous
-  ton compte Windows peut les déchiffrer : cette protection vise la copie du
-  dossier sur un autre compte ou un autre PC. Dis ici ce que l'appli garde.
+- **Droits** : l'interface tourne sans droits. Un processus à part les a et ne fait que des opérations nommées, dont il
+  revalide chaque valeur ([fiche projet](docs/FICHE.md), « Opérations du processus élevé »).
+- **Rien ne reste derrière toi** : quand tu désactives, quittes ou que l'appli plante, ton DNS d'origine revient, le
+  kill switch disparaît et la carte du tunnel est retirée. Seule exception voulue : le verrou au démarrage.
+- **Connexions sortantes** : `api.github.com` et `github.com` (mises à jour), `api.ipify.org` et `api6.ipify.org`
+  (ton IP, à l'activation et sur la page Tests), `small.oisd.nl` ou `big.oisd.nl` (liste de blocage, si activée),
+  les serveurs DNS racine et faisant autorité (Unbound), et le serveur de ton profil VPN.
+- **Secrets** : chiffrés avec la protection des données de Windows (DPAPI) pour ton compte. Une autre appli lancée
+  sous ton compte peut les déchiffrer : cette protection vise la copie du dossier sur un autre compte ou un autre PC.
+- **Composants vérifiés** : Unbound et le pilote WireGuard sont contrôlés par leur empreinte avant chaque usage.
 
-Signature du code (code signing policy) : voir
-[docs/POLITIQUE-SIGNATURE.md](docs/POLITIQUE-SIGNATURE.md).
-
-Pour signaler une faille : voir [SECURITY.md](SECURITY.md).
+Signature du code : voir [docs/POLITIQUE-SIGNATURE.md](docs/POLITIQUE-SIGNATURE.md). Pour signaler une faille : voir
+[SECURITY.md](SECURITY.md).
 
 ## Limites à connaître
 
-Ce que l'appli ne fait pas.
-
-Mises à jour : l'empreinte SHA-256 vérifie que le téléchargement est intact, pas
-d'où il vient. La provenance repose sur le compte GitHub de l'auteur, sur les
-releases immuables (une version publiée ne change plus) et sur l'attestation de
-provenance que GitHub enregistre pour chaque zip (`gh attestation verify`, voir
-les notes de version). Si le compte de l'auteur était compromis, une version
-piégée pourrait quand même être proposée.
-
-Projet personnel, sans audit de sécurité indépendant.
+- Le mode Fantôme (Tor Browser) de la 0.12 n'est pas encore repris dans cette version.
+- Le blocage agit sur les noms de domaine : les pubs servies par le site lui-même passent, et un navigateur dont le
+  « DNS sécurisé » est activé contourne Aria (la page Tests le signale).
+- La liste OISD n'est pas signée : c'est pour cela qu'Aria la filtre et la limite.
+- Le verrou au démarrage n'a pas été essayé sur beaucoup de machines. Garde la commande `--deverrouiller` sous la
+  main la première fois.
+- Un VPN cache ton IP, il ne te rend pas anonyme vis-à-vis de ton fournisseur VPN.
+- Sur un compte standard qui élève avec le mot de passe d'un autre compte, les données de la 0.12 sont dans le profil
+  de ce dernier : la reprise ne les trouve pas.
+- L'exe n'est pas signé : SmartScreen le signale. L'empreinte du zip prouve qu'il est intact, pas d'où il vient ; la
+  provenance repose sur le compte GitHub de l'auteur et sur l'attestation jointe à chaque version.
+- Windows sur ARM : par émulation, sans garantie. Projet personnel, sans audit de sécurité indépendant.
 
 ## Provenance des composants
 
-Section à garder seulement si l'appli embarque un composant tiers. Le détail
-est dans [LICENCES-TIERS.txt](LICENCES-TIERS.txt).
+| Composant | Source | Vérification |
+| --- | --- | --- |
+| Unbound 1.26.1 | NLnet Labs, zip portable, signature PGP vérifiée | SHA-256 de `unbound.exe` : `8fd7f2d2ad66261ea09e345dd0ffcde7428c404f474fcf459ef6c3d05470fa24` |
+| WireGuardNT 1.1 | download.wireguard.com, signé « WireGuard LLC » | SHA-256 de `wireguard.dll` : `b1b85e072c45d81358be29d94c599dc76652f912be8c0f0a41e2d5d89a6461d3` |
+
+Le détail et les licences : [LICENCES-TIERS.txt](LICENCES-TIERS.txt).
 
 ## Compiler soi-même
 
@@ -235,7 +217,7 @@ sera plus longue).
 ## Structure
 
 ```text
-appli/        l'exe Tauri : identité de l'appli et ses propres commandes, posées sur le socle partagé
+appli/        l'exe : commandes, processus élevé (protection, résolveur, DNS, kill switch), reprise des données
   capabilities/   ce que la fenêtre principale a le droit d'appeler, en plus de ce que le socle autorise
 interface/    l'interface en Svelte et TypeScript (pages, dialogues, composants)
 tools/        contrôles, version, zip de release

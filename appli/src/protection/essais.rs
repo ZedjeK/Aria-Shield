@@ -99,11 +99,11 @@ fn la_protection_s_ouvre_bascule_revient_et_se_retire() {
             .unwrap()
     };
     println!("activation sur un serveur muet : tout retombe");
-    assert!(ouvrir(prete(51999)).is_err());
+    assert!(ouvrir(prete(51999), false).is_err());
     assert_eq!(etat()["actif"], false);
 
     println!("activation");
-    let ouvert = ouvrir(prete(51821)).unwrap();
+    let ouvert = ouvrir(prete(51821), false).unwrap();
     pose().tunnel = Some(ouvert);
     assert_eq!(etat()["actif"], true);
     assert!(etat()["poigneeDeMain"].is_u64(), "{}", etat());

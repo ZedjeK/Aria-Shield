@@ -20,6 +20,15 @@ const PHOTO: &str = "dns-origine.json";
 const MARQUEUR: &str = "check.aria-shield.test:53";
 const ADRESSE_DU_MARQUEUR: &str = "192.0.2.53";
 
+/// La boucle locale, où répond le résolveur.
+pub fn adresses(ipv6: bool) -> Vec<IpAddr> {
+    let mut adresses: Vec<IpAddr> = BOUCLE_V4.parse().into_iter().collect();
+    if ipv6 {
+        adresses.extend(BOUCLE_V6.parse::<IpAddr>());
+    }
+    adresses
+}
+
 pub struct Resolution {
     // L'ordre des champs est l'ordre du retrait : plus d'abonnement, puis le DNS d'origine, puis Unbound s'arrête.
     _surveillance: Surveillance,
@@ -136,11 +145,7 @@ impl Resolution {
 
     /// Les serveurs DNS que le tunnel doit annoncer.
     pub fn adresses(&self) -> Vec<IpAddr> {
-        let mut adresses: Vec<IpAddr> = BOUCLE_V4.parse().into_iter().collect();
-        if self.moteur.ipv6 {
-            adresses.extend(BOUCLE_V6.parse::<IpAddr>());
-        }
-        adresses
+        adresses(self.moteur.ipv6)
     }
 
     fn recharger(&mut self) -> Result<(), String> {

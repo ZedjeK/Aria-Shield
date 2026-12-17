@@ -84,8 +84,6 @@ fn retirer_la_copie(dossier: &Path) -> Result<Vec<String>, String> {
 
 #[cfg(windows)]
 mod systeme {
-    use std::os::windows::process::CommandExt;
-    use std::path::PathBuf;
     use std::process::Command;
 
     use windows::Win32::Foundation::{FWP_E_PROVIDER_NOT_FOUND, HANDLE};
@@ -93,14 +91,10 @@ mod systeme {
         FWPM_PROVIDER0, FwpmEngineClose0, FwpmEngineOpen0, FwpmFreeMemory0, FwpmProviderGetByKey0,
     };
     use windows::Win32::System::Rpc::RPC_C_AUTHN_WINNT;
-    use windows::Win32::System::SystemInformation::GetSystemDirectoryW;
     use windows::core::{GUID, PCWSTR};
 
     /// La clé fixe sous laquelle la 0.12 inscrivait son verrou au démarrage dans le pare-feu.
     static VERROU: GUID = GUID::from_u128(0xf77dc011_7581_4d38_bde6_cce478bb9dfb);
-    /// `CREATE_NO_WINDOW` : le processus élevé n'a pas de console, `schtasks` n'en ouvre pas.
-    const SANS_FENETRE: u32 = 0x0800_0000;
-
     /// Le verrou au démarrage de la 0.12 est-il posé ? Demande les droits administrateur.
     #[allow(unsafe_code)]
     pub fn verrou_pose() -> Result<bool, String> {
@@ -132,17 +126,8 @@ mod systeme {
     /// `schtasks.exe` de System32, jamais cherché dans le PATH, sans fenêtre.
     #[allow(unsafe_code)]
     pub fn schtasks() -> Result<Command, String> {
-        let mut tampon = [0_u16; 260];
-        // SAFETY : le tampon est local et sa taille est donnée avec lui.
-        let longueur = unsafe { GetSystemDirectoryW(Some(&mut tampon)) } as usize;
-        let system32 = tampon
-            .get(..longueur)
-            .filter(|chemin| !chemin.is_empty())
-            .ok_or("le dossier système de Windows est introuvable")?;
-        let exe = PathBuf::from(String::from_utf16_lossy(system32)).join("schtasks.exe");
-        let mut commande = Command::new(exe);
-        commande.creation_flags(SANS_FENETRE);
-        Ok(commande)
+        let system32 = crate::systeme::system32().ok_or("le dossier système de Windows est introuvable")?;
+        Ok(crate::systeme::commande(&system32.join("schtasks.exe")))
     }
 }
 

@@ -13,11 +13,17 @@ mod coupe_circuit;
 mod profils;
 mod protection;
 mod reprise;
+mod reprise_profils;
 mod resolveur;
+mod secours;
+mod suivi;
+mod systeme;
 mod tunnel;
 mod verifications;
 
 use std::path::PathBuf;
+
+use tauri::Manager;
 
 use aria_coeur::canal::OperationPermanente;
 use aria_coeur::droits::DllLivree;
@@ -43,7 +49,15 @@ const IDENTITE: Identite = Identite {
 /// Les lignes de l'appli dans le menu de l'icône de notification (appli en arrière-plan). À adapter : « Agir sans
 /// ouvrir » (`EntreeMenu::agir`, fait par `Appli::sur_menu`) et « Aller à » (`EntreeMenu::aller_a`, une page de
 /// l'interface). Voir socle/LISEZ-MOI.md du modèle, « Icône de notification : état et menu ».
-const MENU_ICONE: &[EntreeMenu] = &[EntreeMenu::aller_a("accueil", "Accueil")];
+const MENU_ICONE: &[EntreeMenu] = &[
+    EntreeMenu::agir(suivi::MENU_ACTIVER, "Activer la protection"),
+    EntreeMenu::agir(suivi::MENU_DESACTIVER, "Désactiver la protection"),
+    EntreeMenu::agir(suivi::MENU_PAUSE, "Suspendre le blocage 10 min"),
+    EntreeMenu::aller_a("accueil", "Accueil"),
+    EntreeMenu::aller_a("resolveur", "Résolveur DNS"),
+    EntreeMenu::aller_a("vpn", "VPN"),
+    EntreeMenu::aller_a("tests", "Tests"),
+];
 
 /// La liste fermée de ce que le processus élevé sait faire (docs/FICHE.md, « Opérations du processus élevé »).
 const OPERATIONS: &[(&str, OperationPermanente)] = &[
@@ -61,6 +75,7 @@ const OPERATIONS: &[(&str, OperationPermanente)] = &[
     (protection::REGLER_BLOCAGE, protection::regler_blocage_eleve),
     (protection::SUSPENDRE_BLOCAGE, protection::suspendre_blocage_eleve),
     (protection::TESTER_RESOLVEUR, protection::tester_resolveur_eleve),
+    (protection::REGLER_VERROU, protection::regler_verrou_eleve),
 ];
 
 /// La bibliothèque du pilote WireGuard, livrée à côté de l'exe (décision 0020) : build.ps1 la pose.
@@ -80,6 +95,11 @@ const AVERTISSEMENT_ANCIENNE: &str = "Ne relance plus la version 0.12 : elle ré
 fn main() {
     // En première ligne : les bibliothèques de Windows se chargent depuis System32 (décision 0017).
     fenetre::proteger_lancement();
+    // La sortie de secours passe avant tout le reste, instance unique comprise.
+    if std::env::args().any(|a| a == secours::ARGUMENT) {
+        secours::deverrouiller();
+        return;
+    }
     let mut appli = Appli::new(
         tauri::generate_context!(),
         tauri::generate_handler![
@@ -105,17 +125,26 @@ fn main() {
             commandes::lire_navigateurs,
             commandes::lire_reglages_shield,
             commandes::enregistrer_blocage,
-            commandes::retenir_protection
+            commandes::retenir_protection,
+            commandes::enregistrer_verrou,
+            commandes::appliquer_verrou
         ],
     )
     .menu_icone(MENU_ICONE)
+    .sur_menu(commandes::geste_du_menu)
+    .preparer(|constructeur| constructeur.manage(suivi::Suivi::default()))
+    .empecher_mise_a_jour(|app| {
+        app.try_state::<suivi::Suivi>()
+            .is_some_and(|s| s.protege())
+            .then(|| "désactive d'abord la protection : la mise à jour la couperait".to_owned())
+    })
     // Les couloirs du fond : de 11 à 26 paquets, comme la 0.12 (un élément en vaut 2,2 ; docs/FICHE.md).
     .fond_par_defaut(5, 12)
     // Installée dans Program Files ; l'interface tourne sans droits (docs/FICHE.md). Les opérations du métier
     // s'ajoutent à la liste.
     .elevee_en_permanence()
     .dll_livrees(BIBLIOTHEQUES)
-    .operations_permanentes(OPERATIONS, Some(protection::arreter))
+    .operations_permanentes(OPERATIONS, Some(protection::a_l_arret))
     .ancienne_version(ancienne::restes())
     .avertir_ancienne_version(AVERTISSEMENT_ANCIENNE)
     // Les réglages de l'appli nomment des domaines : le diagnostic ne les recopie pas.

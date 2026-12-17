@@ -75,6 +75,8 @@ export interface EtatProtection {
   actif: boolean;
   resolveur: boolean;
   eleve: boolean;
+  /** Le verrou au démarrage est posé. */
+  verrou?: boolean;
   /** L'âge de la dernière poignée de main, en secondes. */
   poigneeDeMain?: number | null;
   recus?: number;
@@ -162,3 +164,10 @@ export const enregistrerBlocage = (
 
 export const retenirProtection = (derniere: DerniereProtection): Promise<void> =>
   invoke<void>('retenir_protection', { derniere });
+
+/** Enregistre le réglage du verrou, après avoir vérifié qu'il ne couperait pas le PC au redémarrage. */
+export const enregistrerVerrou = (oui: boolean): Promise<ReglagesShield> =>
+  invoke<ReglagesShield>('enregistrer_verrou', { oui });
+
+/** Pose ou retire le verrou selon le réglage enregistré (accord de Windows au besoin). */
+export const appliquerVerrou = (): Promise<void> => invoke<void>('appliquer_verrou');

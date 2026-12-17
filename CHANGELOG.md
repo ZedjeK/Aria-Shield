@@ -12,6 +12,10 @@ sont dans `docs/releases/`.
 - Profils VPN : les clés sont chiffrées une par une ; le reste d'un profil (serveur, adresses, clé publique) se lit
   maintenant en clair dans les réglages de l'appli, et le diagnostic exporté ne le recopie pas.
 - Nouveau logo : la cartouche de la famille Aria, avec un bouclier mi-parti.
+- L'interface tourne sans droits ; seul un processus à part, qui ne fait que des opérations nommées, les a.
+- Le résolveur Unbound et le pilote WireGuard sont livrés à côté de l'exe, et vérifiés avant chaque usage.
+- Le DNS de Windows se règle par ses propres API, sans PowerShell, et suit les changements de cartes réseau.
+- La mise à jour attend que la protection soit désactivée.
 
 ## 0.12.1 (2026-12-15)
 

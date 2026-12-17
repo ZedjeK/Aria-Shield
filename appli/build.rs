@@ -34,6 +34,8 @@ const COMMANDES_APPLI: &[&str] = &[
     "lire_reglages_shield",
     "enregistrer_blocage",
     "retenir_protection",
+    "enregistrer_verrou",
+    "appliquer_verrou",
 ];
 
 fn main() {

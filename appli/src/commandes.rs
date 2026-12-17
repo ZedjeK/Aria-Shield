@@ -10,13 +10,14 @@ use aria_coeur::journal;
 use aria_coeur::secrets::{Coffre, Dpapi};
 use serde::Serialize;
 use serde_json::{Value, json};
-use tauri::{AppHandle, State};
+use tauri::{AppHandle, Manager, State};
 
 use crate::bascule::{self, Systeme};
 use crate::blocage;
 use crate::profils::{self, conf, saisie};
 use crate::protection::demande::Blocage;
 use crate::reprise::{self, Protection};
+use crate::suivi::{self, Suivi};
 use crate::verifications::{self, navigateurs};
 use crate::{ancienne, protection};
 
@@ -183,6 +184,13 @@ fn blocage_voulu(etat: &Etat) -> Blocage {
     }
 }
 
+/// Retient ce que l'utilisateur a demandé : une protection qui tombe ensuite se signale.
+fn attendre(app: &AppHandle, oui: bool) {
+    if let Some(suivi) = app.try_state::<Suivi>() {
+        suivi.attendre(oui);
+    }
+}
+
 fn en_json(valeur: impl Serialize) -> Result<Value, String> {
     serde_json::to_value(valeur).map_err(|_| "demande illisible".to_owned())
 }
@@ -198,15 +206,22 @@ fn profil_demande(etat: &Etat, id: Option<&str>) -> Result<Value, String> {
 
 /// Démarre le résolveur, bascule le DNS, ouvre le tunnel du profil actif et pose le kill switch.
 #[tauri::command(async)]
-pub fn proteger(app: AppHandle, etat: State<'_, Etat>) -> Result<(), String> {
-    let demande =
-        json!({ "profil": profil_demande(&etat, None)?, "blocage": en_json(blocage_voulu(&etat))? });
-    demander(&app, protection::ACTIVER, demande).map(drop)
+pub fn proteger(app: AppHandle) -> Result<(), String> {
+    let etat = app.state::<Etat>();
+    let demande = json!({
+        "profil": profil_demande(&etat, None)?,
+        "blocage": en_json(blocage_voulu(&etat))?,
+        "verrou": reprise::lire(&etat.dossier).verrou_demarrage,
+    });
+    demander(&app, protection::ACTIVER, demande)?;
+    attendre(&app, true);
+    Ok(())
 }
 
 /// Retire tout et rend à Windows son DNS.
 #[tauri::command(async)]
 pub fn deproteger(app: AppHandle) -> Result<(), String> {
+    attendre(&app, false);
     demander(&app, protection::ARRETER, Value::Null).map(drop)
 }
 
@@ -228,12 +243,14 @@ pub fn demarrer_resolveur(app: AppHandle, etat: State<'_, Etat>) -> Result<(), S
         &app,
         protection::DEMARRER_RESOLVEUR,
         en_json(blocage_voulu(&etat))?,
-    )
-    .map(drop)
+    )?;
+    attendre(&app, true);
+    Ok(())
 }
 
 #[tauri::command(async)]
 pub fn arreter_resolveur(app: AppHandle) -> Result<(), String> {
+    attendre(&app, false);
     demander(&app, protection::ARRETER_RESOLVEUR, Value::Null).map(drop)
 }
 
@@ -258,13 +275,15 @@ pub fn tester_resolveur(app: AppHandle) -> Result<Value, String> {
 /// Ce que le processus élevé dit de la protection ; `eleve` est faux quand il n'est pas lancé : rien n'est posé.
 #[tauri::command(async)]
 pub fn etat_protection(app: AppHandle) -> Value {
-    match droits::interroger_eleve(&app, protection::LIRE_ETAT, Value::Null) {
+    let etat = match droits::interroger_eleve(&app, protection::LIRE_ETAT, Value::Null) {
         Ok(mut etat) => {
             etat["eleve"] = json!(true);
             etat
         }
         Err(_) => json!({ "actif": false, "resolveur": false, "eleve": false }),
-    }
+    };
+    suivi::noter(&app, &etat);
+    etat
 }
 
 /// Une carte réseau et vers qui va son DNS.
@@ -332,4 +351,47 @@ pub fn enregistrer_blocage(
 #[tauri::command]
 pub fn retenir_protection(etat: State<'_, Etat>, derniere: Protection) -> Result<(), String> {
     reprise::modifier(&etat.dossier, |r| r.derniere = derniere).map(drop)
+}
+
+/// Enregistre le réglage du verrou au démarrage. Le poser demande que rien ne laisse le PC coupé au redémarrage :
+/// démarrage avec Windows, reprise de la protection, et un profil actif dont le serveur est une adresse.
+#[tauri::command]
+pub fn enregistrer_verrou(etat: State<'_, Etat>, oui: bool) -> Result<reprise::ReglagesShield, String> {
+    if oui {
+        if !aria_coeur::demarrage::windows::est_inscrit() {
+            return Err(
+                "coche d'abord « Démarrer avec Windows » : le verrou tient dès le démarrage".to_owned(),
+            );
+        }
+        if !reprise::lire(&etat.dossier).reprise {
+            return Err(
+                "coche d'abord la reprise de la protection : sans elle, Internet resterait coupé".to_owned(),
+            );
+        }
+        let profil = profils::pour_le_tunnel(&etat.dossier, &coffre(&etat), None)?;
+        if profil.serveur.parse::<std::net::SocketAddr>().is_err() {
+            return Err("le serveur de ton profil actif doit être une adresse IP, pas un nom".to_owned());
+        }
+    }
+    reprise::modifier(&etat.dossier, |r| r.verrou_demarrage = oui)
+}
+
+/// Pose ou retire le verrou selon le réglage enregistré.
+#[tauri::command(async)]
+pub fn appliquer_verrou(app: AppHandle, etat: State<'_, Etat>) -> Result<(), String> {
+    let oui = reprise::lire(&etat.dossier).verrou_demarrage;
+    demander(&app, protection::REGLER_VERROU, Value::Bool(oui)).map(drop)
+}
+
+/// Une ligne « Agir » du menu de l'icône, faite sans ouvrir la fenêtre. Un échec se dit par une notification.
+pub fn geste_du_menu(app: &AppHandle, id: &str) {
+    let resultat = match id {
+        suivi::MENU_ACTIVER => proteger(app.clone()),
+        suivi::MENU_DESACTIVER => deproteger(app.clone()),
+        suivi::MENU_PAUSE => suspendre_blocage(app.clone(), 10),
+        _ => return,
+    };
+    if let Err(e) = resultat {
+        let _ = aria_coeur::fenetre::notifications::notifier(app, "Aria Shield", &e);
+    }
 }

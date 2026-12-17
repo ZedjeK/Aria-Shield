@@ -202,7 +202,7 @@ impl Saisie {
 }
 
 #[cfg(test)]
-pub(super) mod essais {
+pub(crate) mod essais {
     use super::*;
 
     /// Une clé de la bonne forme, fabriquée pour l'essai : elle ne protège rien.

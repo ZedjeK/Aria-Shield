@@ -1,10 +1,6 @@
 //! La bascule sur le vrai Windows, par ses API : aucune commande PowerShell, donc aucun module qu'un programme du
 //! compte pourrait glisser sous les droits du processus élevé.
 
-use std::os::windows::process::CommandExt;
-use std::path::PathBuf;
-use std::process::Command;
-
 use ::windows::Win32::Foundation::{ERROR_BUFFER_OVERFLOW, ERROR_SUCCESS};
 use ::windows::Win32::NetworkManagement::IpHelper::{
     GAA_FLAG_SKIP_ANYCAST, GAA_FLAG_SKIP_MULTICAST, GAA_FLAG_SKIP_UNICAST, GetAdaptersAddresses,
@@ -12,8 +8,6 @@ use ::windows::Win32::NetworkManagement::IpHelper::{
 };
 use ::windows::Win32::NetworkManagement::Ndis::IfOperStatusUp;
 use ::windows::Win32::Networking::WinSock::{AF_INET, AF_INET6, AF_UNSPEC, SOCKADDR_IN, SOCKADDR_IN6};
-use ::windows::Win32::System::SystemInformation::GetSystemDirectoryW;
-use ::windows::Win32::System::Threading::CREATE_NO_WINDOW;
 use ::windows::core::GUID;
 use winreg::RegKey;
 use winreg::enums::{HKEY_LOCAL_MACHINE, KEY_SET_VALUE};
@@ -143,15 +137,6 @@ fn lire_cartes() -> Result<Vec<Carte>, String> {
     Ok(cartes)
 }
 
-#[allow(unsafe_code)]
-fn system32() -> Option<PathBuf> {
-    let mut tampon = [0_u16; 260];
-    // SAFETY : un tampon local, sa taille passée avec lui.
-    let longueur = unsafe { GetSystemDirectoryW(Some(&mut tampon)) } as usize;
-    let chemin = tampon.get(..longueur).filter(|c| !c.is_empty())?;
-    Some(PathBuf::from(String::from_utf16_lossy(chemin)))
-}
-
 /// Le vrai Windows.
 pub struct Windows;
 
@@ -210,10 +195,9 @@ impl Systeme for Windows {
     }
 
     fn vider_cache(&self) {
-        if let Some(system32) = system32() {
-            let _ = Command::new(system32.join("ipconfig.exe"))
+        if let Some(system32) = crate::systeme::system32() {
+            let _ = crate::systeme::commande(&system32.join("ipconfig.exe"))
                 .arg("/flushdns")
-                .creation_flags(CREATE_NO_WINDOW.0)
                 .output();
         }
     }

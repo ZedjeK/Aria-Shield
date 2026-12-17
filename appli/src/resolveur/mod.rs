@@ -11,9 +11,8 @@ use std::io::{Read, Seek, SeekFrom};
 use std::net::{Ipv4Addr, Ipv6Addr, SocketAddr, TcpListener, UdpSocket};
 use std::os::windows::fs::OpenOptionsExt;
 use std::os::windows::io::AsRawHandle;
-use std::os::windows::process::CommandExt;
 use std::path::{Path, PathBuf};
-use std::process::{Child, Command, Stdio};
+use std::process::{Child, Stdio};
 use std::sync::OnceLock;
 use std::time::{Duration, Instant};
 
@@ -23,7 +22,6 @@ use windows::Win32::System::JobObjects::{
     AssignProcessToJobObject, CreateJobObjectW, JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE,
     JOBOBJECT_EXTENDED_LIMIT_INFORMATION, JobObjectExtendedLimitInformation, SetInformationJobObject,
 };
-use windows::Win32::System::Threading::CREATE_NO_WINDOW;
 use windows::core::PCWSTR;
 
 /// L'empreinte SHA-256 d'`unbound.exe` 1.26.1, la même que celle de la 0.12.
@@ -219,7 +217,8 @@ impl Moteur {
             .try_clone()
             .map_err(|e| format!("journal d'Unbound non créé : {e}"))?;
         let groupe = groupe()?;
-        let mut enfant = Command::new(&chemin)
+        // Sans l'environnement du compte : l'OpenSSL d'Unbound lit OPENSSL_CONF, qui peut charger une DLL.
+        let mut enfant = crate::systeme::commande(&chemin)
             .arg("-d")
             .arg("-c")
             .arg(&config)
@@ -227,7 +226,6 @@ impl Moteur {
             .stdin(Stdio::null())
             .stdout(console)
             .stderr(erreurs)
-            .creation_flags(CREATE_NO_WINDOW.0)
             .spawn()
             .map_err(|e| format!("Unbound ne se lance pas : {e}"))?;
         drop(controle);

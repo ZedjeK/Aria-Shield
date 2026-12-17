@@ -29,6 +29,8 @@ pub struct Demande {
 pub struct Prete {
     pub configuration: Configuration,
     pub reglage: Reglage,
+    /// Le serveur est donné par son adresse : sous le verrou, un nom ne se résoudrait pas.
+    pub par_adresse: bool,
 }
 
 fn refusee() -> String {
@@ -92,6 +94,7 @@ impl Demande {
             })
             .collect::<Result<Vec<_>, String>>()?;
         Ok(Prete {
+            par_adresse: valide.serveur.parse::<SocketAddr>().is_ok(),
             configuration: Configuration {
                 cle_privee: cle(&valide.cle_privee)?,
                 port_ecoute: 0,
@@ -146,15 +149,16 @@ impl Blocage {
 struct Activation {
     profil: Demande,
     blocage: Blocage,
+    verrou: bool,
 }
 
-/// La demande d'activation : le profil du tunnel et le blocage.
+/// La demande d'activation : le profil du tunnel, le blocage et le verrou au démarrage.
 ///
 /// # Errors
 /// La forme ou une valeur est refusée.
-pub fn activation(valeur: &Value) -> Result<(Demande, Blocage), String> {
+pub fn activation(valeur: &Value) -> Result<(Demande, Blocage, bool), String> {
     let lue = Activation::deserialize(valeur).map_err(|_| refusee())?;
-    Ok((lue.profil, lue.blocage.valider()?))
+    Ok((lue.profil, lue.blocage.valider()?, lue.verrou))
 }
 
 #[derive(Deserialize)]
@@ -171,6 +175,14 @@ struct ChangementDeBlocage {
 pub fn reglage_blocage(valeur: &Value) -> Result<(Blocage, bool), String> {
     let lue = ChangementDeBlocage::deserialize(valeur).map_err(|_| "réglage du blocage refusé".to_owned())?;
     Ok((lue.blocage.valider()?, lue.forcer))
+}
+
+/// Une demande « oui ou non ».
+///
+/// # Errors
+/// La demande n'est pas un booléen.
+pub fn oui(valeur: &Value) -> Result<bool, String> {
+    valeur.as_bool().ok_or_else(|| "demande refusée".to_owned())
 }
 
 /// La durée d'une pause du blocage, de 0 (reprendre) à 120 minutes.

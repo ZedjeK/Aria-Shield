@@ -97,7 +97,7 @@ fn voisinage(
 
 /// Toutes les règles, pour une carte de tunnel de LUID `carte`.
 #[must_use]
-pub fn regles(carte: u64) -> Vec<Regle> {
+pub fn regles(carte: u64, sous_verrou: bool) -> Vec<Regle> {
     use Condition::{
         Administrateur, AdresseDistanteV4, AdresseDistanteV6, Application, Boucle, Carte, PortDistant,
         PortLocal, PrefixeDistantV6, PrefixeLocalV6, Protocole,
@@ -111,7 +111,11 @@ pub fn regles(carte: u64) -> Vec<Regle> {
             ..permis("Aria Shield", couche, 15, vec![Application, Administrateur])
         });
         r.push(permis("Boucle locale", couche, 13, vec![Boucle]));
-        r.push(permis("Tunnel", couche, 12, vec![Carte(carte)]));
+        // Sous le verrou au démarrage, qui bloque dans sa propre sous-couche, le tunnel doit pouvoir passer outre.
+        r.push(Regle {
+            dure: sous_verrou,
+            ..permis("Tunnel", couche, 12, vec![Carte(carte)])
+        });
         r.push(Regle {
             permet: false,
             ..permis("Tout le reste", couche, 0, Vec::new())
@@ -172,7 +176,7 @@ mod tests {
 
     #[test]
     fn chaque_couche_bloque_tout_ce_qui_n_est_pas_permis() {
-        let r = regles(7);
+        let r = regles(7, false);
         for couche in COUCHES {
             let blocages: Vec<_> = r.iter().filter(|x| x.couche == couche && !x.permet).collect();
             assert_eq!(blocages.len(), 1, "{couche:?}");
@@ -183,7 +187,7 @@ mod tests {
     #[test]
     fn aucune_permission_ne_vaut_pour_tout_le_monde() {
         assert!(
-            regles(7)
+            regles(7, false)
                 .iter()
                 .filter(|r| r.permet)
                 .all(|r| !r.conditions.is_empty() && r.poids >= 12)
@@ -192,7 +196,7 @@ mod tests {
 
     #[test]
     fn le_tunnel_passe_sur_les_quatre_couches_par_sa_carte_seule() {
-        let r = regles(7);
+        let r = regles(7, false);
         let tunnel: Vec<_> = r.iter().filter(|x| x.nom == "Tunnel").collect();
         assert_eq!(tunnel.len(), 4);
         assert!(tunnel.iter().all(|x| x.conditions == vec![Condition::Carte(7)]));
@@ -200,7 +204,7 @@ mod tests {
 
     #[test]
     fn seule_l_appli_elevee_a_une_autorisation_en_dur() {
-        for regle in regles(7).iter().filter(|r| r.dure) {
+        for regle in regles(7, false).iter().filter(|r| r.dure) {
             assert_eq!(
                 regle.conditions,
                 vec![Condition::Application, Condition::Administrateur]
@@ -209,8 +213,15 @@ mod tests {
     }
 
     #[test]
+    fn sous_le_verrou_le_tunnel_passe_en_dur_et_lui_seul_en_plus() {
+        let dures: Vec<_> = regles(7, true).into_iter().filter(|r| r.dure).collect();
+        assert_eq!(dures.len(), 8);
+        assert_eq!(dures.iter().filter(|r| r.nom == "Tunnel").count(), 4);
+    }
+
+    #[test]
     fn le_compte_des_filtres_est_celui_de_wireguard_windows() {
         // 4 couches × (appli, boucle, tunnel, blocage), 2 DHCP, 2 DHCPv6, 7 NDP.
-        assert_eq!(regles(7).len(), 16 + 2 + 2 + 7);
+        assert_eq!(regles(7, false).len(), 16 + 2 + 2 + 7);
     }
 }
