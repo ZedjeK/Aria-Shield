@@ -1,122 +1,155 @@
-﻿# Aria Shield : génère le projet Wails v3, applique les sources et compile l'exe.
-# Usage (PowerShell normal, pas besoin d'admin) :
-#   powershell -ExecutionPolicy Bypass -File .\build.ps1
-#
-# Étapes :
-#   1. vérifie Go et Node.js, installe le CLI Wails (version figée) si besoin ;
-#   2. au premier passage, génère un projet Wails vierge dans .work\aria-shield ;
-#   3. télécharge Tor Browser (trop lourd pour le dépôt) ;
-#   4. recopie src\ par-dessus le projet généré ;
-#   5. compile, puis dépose Aria-Shield.exe à la racine.
-# La compilation GitHub (.github/workflows/build.yml) appelle ce même script.
-#
-# Le fichier est en UTF-8 avec BOM : Windows PowerShell 5.1 en a besoin pour
-# lire correctement les accents.
+﻿<#
+.SYNOPSIS
+Compile Aria Shield en un exe portable, dans .work\sortie\.
 
+.DESCRIPTION
+Compile l'interface (Svelte, dans interface\dist), puis l'exe Rust qui l'embarque : Aria-Shield.exe, avec à côté de lui
+le pilote WireGuard, le résolveur Unbound et l'installeur de Tor Browser, rien d'autre à installer. L'exe s'appuie sur WebView2, déjà présent sous
+Windows 11. Ne demande pas les droits administrateur et ne lance rien. Les versions des outils vont dans
+.work\outils.txt, que tools\empaqueter.ps1 recopie dans BUILDINFO.txt.
+
+    .\build.ps1
+#>
+[CmdletBinding()]
+param()
+
+Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
-$WailsVersion = 'v3.0.0-beta.28' # même version que dans src/go.mod
 
-$Root = $PSScriptRoot
-$Src  = Join-Path $Root 'src'
-$Work = Join-Path $Root '.work'
-$App  = Join-Path $Work 'aria-shield'
-
-# Affiche le titre d'une étape.
-function Step($msg) { Write-Host "`n==> $msg" -ForegroundColor Cyan }
-
-# Lance un programme externe et s'arrête s'il échoue (PowerShell ne le fait pas
-# tout seul pour les programmes natifs).
-function Invoke-Native {
-    param([string]$Exe, [string[]]$Arguments)
-    & $Exe @Arguments
-    if ($LASTEXITCODE -ne 0) { throw "$Exe a échoué (code $LASTEXITCODE)" }
-}
-
-# Vérifie qu'un outil est installé, sinon explique où le trouver.
-function Require($name, $hint) {
-    if (-not (Get-Command $name -ErrorAction SilentlyContinue)) {
-        throw "$name introuvable. $hint"
+$racine = $PSScriptRoot
+foreach ($outil in 'cargo', 'rustc', 'npm', 'node') {
+    if (-not (Get-Command $outil -ErrorAction SilentlyContinue)) {
+        throw "$outil est introuvable : installe Rust (rustup) et Node.js."
     }
 }
 
-Step 'Vérification des outils'
-Require 'go'   'Installe Go : https://go.dev/dl/'
-Require 'node' 'Installe Node.js LTS : https://nodejs.org/'
-Require 'npm'  'npm est fourni avec Node.js.'
-Write-Host ("  " + (go version))
-Write-Host ("  node " + (node --version))
-
-# Les outils installés par « go install » (dont wails3) atterrissent ici.
-$GoBin = Join-Path (go env GOPATH) 'bin'
-if ($env:Path -notlike "*$GoBin*") { $env:Path = "$GoBin;$env:Path" }
-
-if (-not (Get-Command 'wails3' -ErrorAction SilentlyContinue)) {
-    Step "Installation du CLI Wails $WailsVersion"
-    Invoke-Native 'go' @('install', "github.com/wailsapp/wails/v3/cmd/wails3@$WailsVersion")
-}
-Write-Host ("  " + (wails3 version))
-
-if (-not (Test-Path (Join-Path $App 'main.go'))) {
-    Step 'Génération du projet Wails (template Svelte)'
-    New-Item -ItemType Directory -Force -Path $Work | Out-Null
-    Invoke-Native 'wails3' @('init', '-n', 'aria-shield', '-t', 'svelte-js', '-mod', 'aria-shield', '-d', $Work)
-    Remove-Item (Join-Path $App 'greetservice.go') -ErrorAction SilentlyContinue
-    # Fichiers de démo du template, inutiles ici
-    Get-ChildItem (Join-Path $App 'frontend\public') -ErrorAction SilentlyContinue | Remove-Item -Recurse -Force
+# Les applis Aria se compilent pour Windows x64 avec MSVC (décision 0010). Un Rust installé en GNU échoue plus loin,
+# sur un outil absent (dlltool) : on le dit tout de suite, avec la réparation.
+if ($env:OS -eq 'Windows_NT') {
+    $hoteRust = ((& rustc -vV) | Select-String '^host:\s*(\S+)').Matches | ForEach-Object { $_.Groups[1].Value }
+    if ($hoteRust -and $hoteRust -notlike '*-windows-msvc') {
+        throw ("Rust est installé pour $hoteRust ; les applis Aria demandent MSVC. Installe les Build Tools de " +
+            "Visual Studio (composants VC.Tools.x86.x64 et un SDK Windows 11), puis : " +
+            'rustup set default-host x86_64-pc-windows-msvc')
+    }
 }
 
-Step 'Tor Browser à embarquer'
-# Trop lourd pour le zip des sources : récupéré sur le site officiel de Tor.
-# Sa signature PGP est vérifiée par Aria avant toute installation (et, sur
-# GitHub, avant même la compilation).
-$TorVersion = '15.0.24'
-$TorAssets  = Join-Path $Src 'internal\torbrowser\assets'
-$TorExe     = Join-Path $TorAssets 'tor-browser-portable.exe'
-if (-not (Test-Path $TorExe)) {
-    # dist.torproject.org ne garde que les dernières versions ; les plus anciennes
-    # passent sur archive.torproject.org.
-    $file = "tor-browser-windows-x86_64-portable-$TorVersion.exe"
+$work = Join-Path $racine '.work'
+$sortie = Join-Path $work 'sortie'
+# Une jonction à la place de .work ou de .work\sortie mènerait la suppression qui suit hors du dépôt.
+foreach ($d in $work, $sortie) {
+    if ((Test-Path -LiteralPath $d) -and ((Get-Item -LiteralPath $d -Force).Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+        throw "$d est un lien ou une jonction : rien n'est supprimé. Retire-le, puis relance."
+    }
+}
+if (Test-Path -LiteralPath $sortie) { Remove-Item -LiteralPath $sortie -Recurse -Force }
+New-Item -ItemType Directory -Path $sortie -Force | Out-Null
+
+# Lance un programme natif et s'arrête s'il échoue. Sous PowerShell 5.1, sa sortie d'erreur redirigée (cargo y écrit
+# sa progression) arrêterait le script : on lit son code de retour à la place.
+function Lancer([string]$quoi, [scriptblock]$commande) {
+    $ErrorActionPreference = 'Continue'
+    & $commande
+    $code = $LASTEXITCODE
+    $ErrorActionPreference = 'Stop'
+    if ($code -ne 0) { throw "$quoi a échoué (code $code)." }
+}
+
+# Lit la version d'un outil sans jamais faire échouer le build.
+function Version-De([scriptblock]$commande) {
+    $ErrorActionPreference = 'Continue'
+    $texte = "$(& $commande 2>$null)".Trim()
+    $ErrorActionPreference = 'Stop'
+    if ($texte) { return $texte }
+    return 'inconnue'
+}
+
+Push-Location -LiteralPath (Join-Path $racine 'interface')
+try {
+    Lancer "L'installation des paquets de l'interface" { npm ci --no-audit --no-fund }
+    Lancer "La compilation de l'interface" { npm run build }
+}
+finally { Pop-Location }
+
+Push-Location -LiteralPath $racine
+try {
+    # custom-protocol : l'interface est embarquée dans l'exe au lieu d'être chargée depuis le serveur de développement.
+    Lancer "La compilation d'Aria Shield" { cargo build --release --locked -p aria-appli --features custom-protocol }
+}
+finally { Pop-Location }
+
+$cible = Join-Path $racine 'target'
+if ($env:CARGO_TARGET_DIR) { $cible = $env:CARGO_TARGET_DIR }
+$compile = Join-Path $cible 'release\aria-appli.exe'
+if (-not (Test-Path -LiteralPath $compile)) { throw "aria-appli.exe est absent de $cible\release après la compilation." }
+$exe = Join-Path $sortie 'Aria-Shield.exe'
+Copy-Item -LiteralPath $compile -Destination $exe
+
+# Le pilote WireGuard, à plat à côté de l'exe (décision 0020) : la DLL officielle 1.1, gardée dans le dépôt, sous
+# l'empreinte que l'appli déclare. Une autre empreinte, et l'appli installée ne pourrait plus s'élever.
+$pilote = Join-Path $racine 'appli\pilote\wireguard.dll'
+$attendue = 'b1b85e072c45d81358be29d94c599dc76652f912be8c0f0a41e2d5d89a6461d3'
+if (-not (Test-Path -LiteralPath $pilote) -or (Get-FileHash -LiteralPath $pilote -Algorithm SHA256).Hash -ne $attendue) {
+    throw "appli\pilote\wireguard.dll est absente ou n'a pas l'empreinte attendue : reprends-la de git."
+}
+Copy-Item -LiteralPath $pilote -Destination (Join-Path $sortie 'wireguard.dll')
+
+# Unbound, à plat à côté de l'exe : l'exe officiel 1.26.1, gardé compressé dans le dépôt. L'appli vérifie son empreinte
+# avant chaque lancement ; on la vérifie aussi ici.
+$archive = Join-Path $racine 'appli\unbound\unbound.exe.gz'
+$unbound = Join-Path $sortie 'unbound.exe'
+$lu = [IO.File]::OpenRead($archive)
+try {
+    $gz = New-Object IO.Compression.GZipStream($lu, [IO.Compression.CompressionMode]::Decompress)
+    $ecrit = [IO.File]::Create($unbound)
+    try { $gz.CopyTo($ecrit) }
+    finally { $ecrit.Dispose(); $gz.Dispose() }
+}
+finally { $lu.Dispose() }
+if ((Get-FileHash -LiteralPath $unbound -Algorithm SHA256).Hash -ne '8fd7f2d2ad66261ea09e345dd0ffcde7428c404f474fcf459ef6c3d05470fa24') {
+    throw "unbound.exe n'a pas l'empreinte attendue : reprends appli\unbound\unbound.exe.gz de git."
+}
+
+# Tor Browser : l'installeur officiel, à côté de l'exe. Téléchargé une fois dans .work\tor\ puis vérifié par son
+# empreinte, relevée après contrôle de sa signature PGP ; l'appli revérifie la signature avant de l'exécuter.
+$versionTor = '15.0.24'
+$empreinteTor = 'a549824c31dd9ee8143ecc6bc97b8f2d5fd5cba8b13f528f1444a0b769758c6c'
+$nomTor = "tor-browser-windows-x86_64-portable-$versionTor.exe"
+$cacheTor = Join-Path $work "tor\$versionTor"
+$tor = Join-Path $cacheTor $nomTor
+if (-not (Test-Path -LiteralPath $tor) -or -not (Test-Path -LiteralPath "$tor.asc")) {
+    New-Item -ItemType Directory -Path $cacheTor -Force | Out-Null
+    $ProgressPreference = 'SilentlyContinue'
+    [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
+    # Le serveur principal ne garde que les dernières versions ; les autres passent à l'archive.
     $bases = @(
-        "https://dist.torproject.org/torbrowser/$TorVersion",
-        "https://archive.torproject.org/tor-package-archive/torbrowser/$TorVersion"
+        "https://dist.torproject.org/torbrowser/$versionTor",
+        "https://archive.torproject.org/tor-package-archive/torbrowser/$versionTor"
     )
-    $ProgressPreference = 'SilentlyContinue' # sinon Invoke-WebRequest est très lent
-    Write-Host "  Téléchargement de Tor Browser $TorVersion (environ 110 Mo)"
-    $ok = $false
+    Write-Host "Téléchargement de Tor Browser $versionTor (environ 110 Mo)"
+    $pris = $false
     foreach ($base in $bases) {
         try {
-            Invoke-WebRequest -Uri "$base/$file.asc" -OutFile "$TorExe.asc" -UseBasicParsing
-            Invoke-WebRequest -Uri "$base/$file" -OutFile $TorExe -UseBasicParsing
-            $ok = $true
+            Invoke-WebRequest -Uri "$base/$nomTor.asc" -OutFile "$tor.asc" -UseBasicParsing
+            Invoke-WebRequest -Uri "$base/$nomTor" -OutFile $tor -UseBasicParsing
+            $pris = $true
             break
-        } catch {
-            Write-Host "  Introuvable sur $base, essai suivant"
-            Remove-Item $TorExe, "$TorExe.asc" -ErrorAction SilentlyContinue
         }
+        catch { Write-Host "  pas sur $base" }
     }
-    if (-not $ok) { throw "Impossible de télécharger Tor Browser $TorVersion." }
-} else {
-    Write-Host '  Déjà présent'
+    if (-not $pris) { throw "Tor Browser $versionTor n'a pas pu être téléchargé." }
 }
-
-Step 'Application des sources Aria Shield'
-# robocopy fusionne proprement les dossiers ; codes de sortie 0 à 7 = succès
-robocopy $Src $App /E /NFL /NDL /NJH /NJS /NP | Out-Null
-if ($LASTEXITCODE -ge 8) { throw "Copie des sources échouée (robocopy code $LASTEXITCODE)" }
-
-Step 'Compilation (peut prendre quelques minutes la première fois)'
-Push-Location $App
-try {
-    Invoke-Native 'wails3' @('build')
-} finally {
-    Pop-Location
+if ((Get-FileHash -LiteralPath $tor -Algorithm SHA256).Hash -ne $empreinteTor) {
+    throw "L'installeur de Tor Browser n'a pas l'empreinte attendue : supprime $cacheTor et relance."
 }
+Copy-Item -LiteralPath $tor -Destination (Join-Path $sortie 'tor-browser-installer.exe')
+Copy-Item -LiteralPath "$tor.asc" -Destination (Join-Path $sortie 'tor-browser-installer.exe.asc')
 
-$Exe = Join-Path $App 'bin\aria-shield.exe'
-if (-not (Test-Path $Exe)) { throw "Compilation terminée mais $Exe est introuvable." }
-# Wails nomme l'exe d'après le module Go ; on le renomme pour la diffusion.
-Copy-Item $Exe (Join-Path $Root 'Aria-Shield.exe') -Force
-
-Step 'Terminé'
-Write-Host "  Exe prêt : $(Join-Path $Root 'Aria-Shield.exe')" -ForegroundColor Green
-Write-Host '  Au lancement, Windows demandera les droits administrateur : c''est voulu.'
+$outils = @(
+    "Rust : $(Version-De { rustc --version })",
+    "Cargo : $(Version-De { cargo --version })",
+    "Node.js : $(Version-De { node --version })",
+    "npm : $(Version-De { npm --version })"
+)
+[IO.File]::WriteAllLines((Join-Path $work 'outils.txt'), [string[]]$outils, (New-Object Text.UTF8Encoding($false)))
+Write-Host "Prêt : $exe ($([math]::Round((Get-Item -LiteralPath $exe).Length / 1MB, 1)) Mo)"
