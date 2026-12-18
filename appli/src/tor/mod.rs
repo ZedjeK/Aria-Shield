@@ -46,6 +46,33 @@ pub struct Parution {
     pub signature: String,
 }
 
+/// Les données de navigation d'une installation de Tor Browser : profil, marque-pages, réglages.
+fn donnees_navigation(racine: &Path) -> PathBuf {
+    racine
+        .join("Browser")
+        .join("TorBrowser")
+        .join("Data")
+        .join("Browser")
+}
+
+/// Fait passer les données de navigation de l'installation `de` dans l'installation `vers`, d'un bloc (un renommage) : aucun
+/// fichier n'est ouvert ni lu. Celles que l'installeur a pu créer dans `vers` sont écartées avant. Sans données dans `de`,
+/// rien ne bouge.
+fn passer_le_profil(de: &Path, vers: &Path) -> std::io::Result<()> {
+    let source = donnees_navigation(de);
+    if !source.is_dir() {
+        return Ok(());
+    }
+    let cible = donnees_navigation(vers);
+    if cible.exists() {
+        fs::remove_dir_all(&cible)?;
+    }
+    if let Some(parent) = cible.parent() {
+        fs::create_dir_all(parent)?;
+    }
+    fs::rename(source, cible)
+}
+
 /// La version d'un Tor Browser installé dans `dossier`.
 fn version_installee(dossier: &Path) -> Option<String> {
     let texte = fs::read_to_string(dossier.join("Browser").join("tbb_version.json")).ok()?;
@@ -231,26 +258,17 @@ impl Tor {
         if !self.dossier.exists() {
             return fs::rename(&neuf, &self.dossier).map_err(echec);
         }
-        // Le profil (marque-pages, réglages) passe de l'ancien au neuf.
-        let profil = |racine: &Path| {
-            racine
-                .join("Browser")
-                .join("TorBrowser")
-                .join("Data")
-                .join("Browser")
-        };
-        if profil(&self.dossier).is_dir() {
-            if profil(&neuf).exists() {
-                fs::remove_dir_all(profil(&neuf)).map_err(echec)?;
-            }
-            if let Some(parent) = profil(&neuf).parent() {
-                fs::create_dir_all(parent).map_err(echec)?;
-            }
-            fs::rename(profil(&self.dossier), profil(&neuf)).map_err(echec)?;
+        // Le profil (marque-pages, réglages) passe de l'ancien au neuf, d'un bloc : aucun de ses fichiers n'est ouvert.
+        passer_le_profil(&self.dossier, &neuf).map_err(echec)?;
+        // Dès ici, le profil est dans la neuve : si la suite échoue, il retourne d'où il vient. Sinon la prochaine
+        // tentative effacerait la neuve, et ses marque-pages avec elle.
+        if let Err(e) = fs::rename(&self.dossier, &ancien) {
+            let _ = passer_le_profil(&neuf, &self.dossier);
+            return Err(echec(e));
         }
-        fs::rename(&self.dossier, &ancien).map_err(echec)?;
         if let Err(e) = fs::rename(&neuf, &self.dossier) {
             let _ = fs::rename(&ancien, &self.dossier);
+            let _ = passer_le_profil(&neuf, &self.dossier);
             return Err(echec(e));
         }
         let _ = fs::remove_dir_all(&ancien);
@@ -427,6 +445,68 @@ mod tests {
         let refus = tor.installer_livree(&programme).unwrap_err();
         assert!(refus.contains("refusé"), "{refus}");
         assert!(!temp.path().join("TorBrowser").exists());
+    }
+
+    /// Une installation factice avec un profil factice : de faux octets, jamais de vraies données de navigation.
+    fn installation_factice(racine: &Path, fichiers: &[(&str, &[u8])]) {
+        let profil = donnees_navigation(racine).join("profile.default");
+        for (nom, contenu) in fichiers {
+            let chemin = profil.join(nom);
+            fs::create_dir_all(chemin.parent().unwrap()).unwrap();
+            fs::write(chemin, contenu).unwrap();
+        }
+    }
+
+    #[test]
+    fn le_profil_suit_dans_l_installation_neuve() {
+        let temp = tempfile::tempdir().unwrap();
+        let (ancien, neuf) = (temp.path().join("ancien"), temp.path().join("neuf"));
+        installation_factice(
+            &ancien,
+            &[
+                ("places.sqlite", b"faux octets 1"),
+                ("extensions/x.xpi", b"faux octets 2"),
+            ],
+        );
+        // L'installeur a créé son propre profil, vide : il ne doit pas survivre.
+        installation_factice(&neuf, &[("prefs.js", b"profil neuf")]);
+        passer_le_profil(&ancien, &neuf).unwrap();
+        let profil = donnees_navigation(&neuf).join("profile.default");
+        assert_eq!(fs::read(profil.join("places.sqlite")).unwrap(), b"faux octets 1");
+        assert_eq!(
+            fs::read(profil.join("extensions/x.xpi")).unwrap(),
+            b"faux octets 2"
+        );
+        assert!(!profil.join("prefs.js").exists());
+        assert!(
+            !donnees_navigation(&ancien).exists(),
+            "le profil a changé d'installation, il n'est pas copié"
+        );
+    }
+
+    #[test]
+    fn sans_profil_dans_l_ancienne_installation_rien_ne_bouge() {
+        let temp = tempfile::tempdir().unwrap();
+        let (ancien, neuf) = (temp.path().join("ancien"), temp.path().join("neuf"));
+        fs::create_dir_all(ancien.join("Browser")).unwrap();
+        installation_factice(&neuf, &[("prefs.js", b"profil neuf")]);
+        passer_le_profil(&ancien, &neuf).unwrap();
+        let profil = donnees_navigation(&neuf).join("profile.default");
+        assert_eq!(fs::read(profil.join("prefs.js")).unwrap(), b"profil neuf");
+    }
+
+    #[test]
+    fn le_profil_revient_d_ou_il_vient() {
+        // Le chemin d'un échec en cours d'installation : le profil retourne dans l'ancienne, intact.
+        let temp = tempfile::tempdir().unwrap();
+        let (ancien, neuf) = (temp.path().join("ancien"), temp.path().join("neuf"));
+        installation_factice(&ancien, &[("places.sqlite", b"faux octets 1")]);
+        fs::create_dir_all(neuf.join("Browser")).unwrap();
+        passer_le_profil(&ancien, &neuf).unwrap();
+        passer_le_profil(&neuf, &ancien).unwrap();
+        let profil = donnees_navigation(&ancien).join("profile.default");
+        assert_eq!(fs::read(profil.join("places.sqlite")).unwrap(), b"faux octets 1");
+        assert!(!donnees_navigation(&neuf).exists());
     }
 
     #[test]
