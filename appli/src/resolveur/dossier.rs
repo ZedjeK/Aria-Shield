@@ -71,17 +71,29 @@ fn creer_reserve(dossier: &Path) -> Result<bool, String> {
     }
 }
 
-/// Le dossier réservé `dossier`, créé au besoin. Celui qui existe sans être réservé est renommé avec la date.
+/// Le dossier lui-même est-il en cause dans `raison` (ce que rend `pourquoi_non_reserve`, qui commence par le nom du
+/// premier maillon refusé) ? Sinon c'est un de ses parents, `C:\ProgramData` ouvert à tous les utilisateurs par
+/// exemple : renommer le dossier n'y change rien, et le neuf serait refusé pour la même raison.
+fn est_en_cause(raison: &str, dossier: &Path) -> bool {
+    let complet = std::path::absolute(dossier).unwrap_or_else(|_| dossier.to_path_buf());
+    raison.starts_with(&format!("« {} » ", complet.display()))
+}
+
+/// Le dossier réservé `dossier`, créé au besoin. Celui qui existe sans être réservé est renommé avec la date, sauf
+/// quand ce sont les droits d'un parent qui le rendent non fiable : rien ne bouge, et le message dit lequel.
 pub fn preparer_la(dossier: &Path) -> Result<(), String> {
     if creer_reserve(dossier)? {
         return Ok(());
     }
-    let reserve = matches!(
-        aria_coeur::reserve::windows::pourquoi_non_reserve(dossier),
-        Ok(None)
-    );
-    if reserve {
-        return Ok(());
+    match aria_coeur::reserve::windows::pourquoi_non_reserve(dossier) {
+        Ok(None) => return Ok(()),
+        Ok(Some(raison)) if !est_en_cause(&raison, dossier) => {
+            return Err(format!(
+                "{raison} : Aria Shield ne se fie pas à « {} » tant que ces droits restent ouverts, rien n'est lancé ni déplacé",
+                dossier.display()
+            ));
+        }
+        _ => {}
     }
     let secondes = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
@@ -106,6 +118,36 @@ pub fn preparer() -> Result<PathBuf, String> {
     let dossier = program_data()?.join("AriaShield");
     preparer_la(&dossier)?;
     Ok(dossier)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn seul_le_dossier_lui_meme_se_renomme() {
+        let dossier = Path::new(r"C:\ProgramData\AriaShield");
+        // Le dossier est refusé pour lui-même : il se met de côté.
+        assert!(est_en_cause(
+            "« C:\\ProgramData\\AriaShield » : son propriétaire (S-1-5-21-1) peut en changer les droits",
+            dossier
+        ));
+        assert!(est_en_cause(
+            "« C:\\ProgramData\\AriaShield » : BUILTIN\\Utilisateurs peut y écrire",
+            dossier
+        ));
+        // Un parent est refusé : renommer le dossier n'y changerait rien.
+        assert!(!est_en_cause(
+            "« C:\\ProgramData » : BUILTIN\\Utilisateurs peut le renommer ou le remplacer",
+            dossier
+        ));
+        assert!(!est_en_cause(
+            "« C:\\ » : BUILTIN\\Utilisateurs peut le renommer ou le remplacer",
+            dossier
+        ));
+        // Un autre dossier au nom qui commence pareil n'est pas lui.
+        assert!(!est_en_cause("« C:\\ProgramData\\AriaShield2 » : x", dossier));
+    }
 }
 
 #[cfg(test)]
