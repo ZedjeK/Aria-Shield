@@ -1,7 +1,7 @@
 //! Une question DNS à un serveur, pour vérifier que le résolveur répond et qu'il valide DNSSEC. Juste ce qu'il faut du
 //! protocole : une question de type A, et le code de la réponse avec son nombre d'enregistrements.
 
-use std::net::{SocketAddr, UdpSocket};
+use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, SocketAddr, UdpSocket};
 use std::time::Duration;
 
 pub const SANS_ERREUR: u8 = 0;
@@ -48,6 +48,18 @@ fn lire(id: u16, message: &[u8]) -> Result<Reponse, String> {
     })
 }
 
+/// L'adresse d'où part la question. Quand le serveur est sur la boucle locale, la prise s'y lie aussi : elle
+/// n'écoute alors rien hors de ce PC, et le pare-feu de Windows n'a aucune autorisation à demander à l'utilisateur.
+/// Sinon, n'importe quelle adresse de la même famille.
+fn adresse_locale(serveur: SocketAddr) -> SocketAddr {
+    let ip = match serveur.ip() {
+        ip if ip.is_loopback() => ip,
+        IpAddr::V4(_) => Ipv4Addr::UNSPECIFIED.into(),
+        IpAddr::V6(_) => Ipv6Addr::UNSPECIFIED.into(),
+    };
+    SocketAddr::new(ip, 0)
+}
+
 /// Interroge `serveur` sur `nom`.
 ///
 /// # Errors
@@ -58,8 +70,7 @@ pub fn interroger(serveur: SocketAddr, nom: &str, delai: Duration) -> Result<Rep
     let id = u16::from_be_bytes(id);
     let message = question(id, nom)?;
     let echec = |e: std::io::Error| format!("pas de réponse du résolveur : {e}");
-    let local = if serveur.is_ipv4() { "0.0.0.0:0" } else { "[::]:0" };
-    let prise = UdpSocket::bind(local).map_err(echec)?;
+    let prise = UdpSocket::bind(adresse_locale(serveur)).map_err(echec)?;
     prise.set_read_timeout(Some(delai)).map_err(echec)?;
     prise.connect(serveur).map_err(echec)?;
     prise.send(&message).map_err(echec)?;
@@ -96,6 +107,37 @@ mod tests {
         assert_eq!(lire(0x1234, &message).unwrap().enregistrements, 2);
         assert!(lire(0x9999, &message).is_err());
         assert!(lire(0x1234, &message[..5]).is_err());
+    }
+
+    #[test]
+    fn la_prise_reste_sur_la_boucle_locale_quand_le_serveur_y_est() {
+        let adresse = |texte: &str| texte.parse::<SocketAddr>().unwrap();
+        assert_eq!(adresse_locale(adresse("127.0.0.1:53")), adresse("127.0.0.1:0"));
+        assert_eq!(adresse_locale(adresse("[::1]:53")), adresse("[::1]:0"));
+        assert_eq!(adresse_locale(adresse("192.0.2.1:53")), adresse("0.0.0.0:0"));
+        assert_eq!(adresse_locale(adresse("[2001:db8::1]:53")), adresse("[::]:0"));
+    }
+
+    #[test]
+    fn un_serveur_de_la_boucle_locale_repond_a_la_sonde() {
+        let serveur = UdpSocket::bind("127.0.0.1:0").unwrap();
+        serveur.set_read_timeout(Some(Duration::from_secs(2))).unwrap();
+        let adresse = serveur.local_addr().unwrap();
+        let fil = std::thread::spawn(move || {
+            let mut recu = [0_u8; 512];
+            let (lus, de) = serveur.recv_from(&mut recu).unwrap();
+            assert!(de.ip().is_loopback());
+            // Réponse : même identifiant, drapeau « réponse », aucune erreur, un enregistrement.
+            let mut reponse = recu[..lus].to_vec();
+            reponse[2] = 0x81;
+            reponse[3] = 0x80;
+            reponse[7] = 1;
+            serveur.send_to(&reponse, de).unwrap();
+        });
+        let reponse = interroger(adresse, "example.com", Duration::from_secs(2)).unwrap();
+        fil.join().unwrap();
+        assert_eq!(reponse.code, SANS_ERREUR);
+        assert_eq!(reponse.enregistrements, 1);
     }
 
     #[test]
