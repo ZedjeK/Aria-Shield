@@ -83,6 +83,10 @@ Le dossier décompressé ne sert plus ensuite : tu peux le supprimer.
   signé, sans exception possible.
 - **L'antivirus met l'exe en quarantaine** : vérifie que le zip vient de la page des versions de ce dépôt, que son
   empreinte (`Get-FileHash`) est celle du fichier `.sha256` et que `gh attestation verify` la confirme.
+- **Windows demande l'accès réseau à « Unbound DNS Server » ou à « Aria Shield »** : le pare-feu le fait une fois
+  pour un programme qui écoute un port, ici le résolveur local au premier démarrage, et le pilote WireGuard à la
+  première activation du VPN. « Annuler » suffit : dans nos essais (Windows Sandbox), le résolveur et la protection
+  fonctionnent après un refus.
 - **Plus rien ne sort après un redémarrage** : le verrou au démarrage est posé et la protection n'est pas remontée.
   Lance `"%ProgramFiles%\Aria-Shield\Aria-Shield.exe" --deverrouiller` et accepte la demande de Windows.
 - **Le DNS reste sur 127.0.0.1** après un arrêt brutal : page « Résolveur DNS », onglet « Cartes réseau », « Remettre
