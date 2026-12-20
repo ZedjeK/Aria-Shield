@@ -184,4 +184,53 @@ mod essais {
             Ok(None)
         ));
     }
+
+    #[test]
+    #[ignore = "lance Unbound, droits administrateur : à jouer dans Windows Sandbox, depuis Program Files"]
+    fn le_resolveur_demarre_depuis_program_files_dans_un_dossier_reserve() {
+        assert_eq!(std::env::var("USERNAME").as_deref(), Ok("WDAGUtilityAccount"));
+        // En test, le dossier de l'appli est celui de l'exe : le script le range sous Program Files.
+        let exe = std::env::current_exe().unwrap();
+        let appli = exe.parent().unwrap();
+        let programmes = aria_coeur::reserve::windows::programmes().unwrap();
+        assert!(
+            appli.starts_with(&programmes),
+            "l'essai se joue depuis Program Files, pas depuis « {} »",
+            appli.display()
+        );
+
+        let dossier = preparer().unwrap();
+        assert_eq!(dossier, appli.join(NOM));
+        assert!(matches!(
+            aria_coeur::reserve::windows::pourquoi_non_reserve(&dossier),
+            Ok(None)
+        ));
+
+        let moteur = crate::resolveur::Moteur::demarrer(None).unwrap();
+        for nom in ["unbound.conf", "root.key", "unbound-console.log"] {
+            assert!(
+                dossier.join(nom).is_file(),
+                "{nom} manque dans « {} »",
+                dossier.display()
+            );
+        }
+        let essai = crate::resolveur::essayer();
+        assert!(essai.resolution, "{essai:?}");
+        // Le domaine mal signé met du temps à échouer sur un réseau lent (le bac) : l'essai de l'appli attend 6 s,
+        // celui-ci jusqu'à 60 s. Ce qui compte ici est le refus, pas le délai.
+        let casse = crate::resolveur::sonde::interroger(
+            crate::resolveur::BOUCLE,
+            "dnssec-failed.org",
+            std::time::Duration::from_secs(60),
+        )
+        .unwrap();
+        println!("délai de l'essai de l'appli : {}", essai.detail);
+        assert_eq!(
+            casse.code,
+            crate::resolveur::sonde::ECHEC_SERVEUR,
+            "dnssec-failed.org doit être refusé"
+        );
+        // Unbound meurt avec le moteur : le script vérifie ensuite qu'aucun processus ne reste.
+        drop(moteur);
+    }
 }

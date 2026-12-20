@@ -550,3 +550,45 @@ mod tests {
         }
     }
 }
+
+#[cfg(all(test, windows))]
+mod essais {
+    use super::*;
+
+    #[test]
+    #[ignore = "écrit dans ProgramData : à jouer dans Windows Sandbox (ARIA_ESSAI_PROGRAMDATA = defaut ou ouvert)"]
+    fn le_dossier_systeme_de_la_0_12_se_range_selon_les_droits_de_programdata() {
+        assert_eq!(std::env::var("USERNAME").as_deref(), Ok("WDAGUtilityAccount"));
+        let phase = std::env::var("ARIA_ESSAI_PROGRAMDATA").unwrap();
+        let dossier = dossier_systeme().unwrap();
+        assert!(
+            !dossier.exists(),
+            "l'essai part d'un dossier neuf : « {} »",
+            dossier.display()
+        );
+
+        // Créé comme la 0.12 le faisait : réservé aux administrateurs, avec ses fichiers.
+        crate::resolveur::dossier::preparer_la(&dossier).unwrap();
+        for nom in ["unbound.conf", "root.key", "blocage.conf"] {
+            fs::write(dossier.join(nom), b"x").unwrap();
+        }
+
+        let ouverts = systeme::droits_ouverts(&dossier);
+        let ligne = ranger_le_dossier_systeme(&dossier, ouverts.clone());
+        println!("phase {phase} : {ligne}");
+        match phase.as_str() {
+            "defaut" => {
+                assert!(ouverts.is_none(), "{ouverts:?}");
+                assert!(ligne.starts_with("dossier système de la 0.12 retiré"), "{ligne}");
+                assert!(!dossier.exists());
+            }
+            "ouvert" => {
+                assert!(ouverts.is_some());
+                assert!(ligne.contains("pas réservés aux administrateurs"), "{ligne}");
+                assert!(dossier.join("unbound.conf").is_file());
+                fs::remove_dir_all(&dossier).unwrap();
+            }
+            autre => panic!("phase inconnue : {autre}"),
+        }
+    }
+}
