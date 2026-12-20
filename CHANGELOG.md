@@ -14,6 +14,10 @@ sont dans `docs/releases/`.
 - Nouveau logo : la cartouche de la famille Aria, avec un bouclier mi-parti.
 - L'interface tourne sans droits ; seul un processus à part, qui ne fait que des opérations nommées, les a.
 - Le résolveur Unbound et le pilote WireGuard sont livrés à côté de l'exe, et vérifiés avant chaque usage.
+- Les fichiers du résolveur (configuration, journal d'Unbound, liste de blocage, photo du DNS) passent dans
+  `%ProgramFiles%\Aria-Shield\resolveur` : un `C:\ProgramData` ouvert à tous les utilisateurs ne bloque plus le
+  résolveur, et la désinstallation retire aussi ce dossier. « Retirer la 0.12 » range l'ancien dossier
+  `%ProgramData%\AriaShield`.
 - Le DNS de Windows se règle par ses propres API, sans PowerShell, et suit les changements de cartes réseau.
 - La mise à jour attend que la protection soit désactivée.
 - Tor Browser : une nouvelle version est cherchée à chaque lancement, et proposée.

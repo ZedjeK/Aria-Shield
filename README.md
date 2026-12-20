@@ -131,15 +131,18 @@ Dans `%USERPROFILE%\.Aria-Shield` :
 Ailleurs :
 
 - `%ProgramFiles%\Aria-Shield` : l'appli, Unbound et le pilote WireGuard ;
-- `%ProgramData%\AriaShield`, réservé aux administrateurs : configuration, clé racine et journal d'Unbound, liste de
-  blocage, photo de ton DNS d'origine.
+- `%ProgramFiles%\Aria-Shield\resolveur`, réservé aux administrateurs : configuration, clé racine et journal
+  d'Unbound, liste de blocage, photo de ton DNS d'origine.
+
+La 0.12 rangeait ces fichiers dans `%ProgramData%\AriaShield`. Le bouton « Retirer la 0.12 » retire ce dossier,
+sauf si ses droits sont ouverts à tous les utilisateurs ou s'il garde une photo d'un DNS qui n'a pas été rendu :
+l'appli le laisse alors en place et te dit pourquoi.
 
 ## Désinstaller
 
 Dans les Paramètres, panneau « Installation », bouton « Désinstaller ». Coupe d'abord la protection et le verrou.
-L'appli retire ses fichiers de `%ProgramFiles%`, son démarrage avec Windows et son raccourci. Tes données restent dans
-`%USERPROFILE%\.Aria-Shield`, et le dossier `%ProgramData%\AriaShield` reste aussi : supprime-les pour tout effacer
-(le second demande les droits administrateur).
+L'appli retire son dossier de `%ProgramFiles%`, résolveur compris, son démarrage avec Windows et son raccourci. Tes
+données restent dans `%USERPROFILE%\.Aria-Shield` : supprime-le pour tout effacer.
 
 ## Mises à jour
 
