@@ -1,7 +1,8 @@
 //! Ce que la 0.12 a laissé (docs/FICHE.md). Les fichiers du dossier de données se rangent par le socle
-//! ([`restes`]). Le reste vit là où le socle ne va pas : la tâche planifiée et la copie dans Program Files, retirées
-//! par l'opération élevée [`retirer_eleve`], et les clés de notification du registre, retirées sans droits par
-//! [`retirer_notifications`]. Uniquement des noms fixes : rien de ce que l'interface envoie ne choisit une cible.
+//! ([`restes`]). Le reste vit là où le socle ne va pas : la tâche planifiée, la copie dans Program Files et le dossier
+//! système `%ProgramData%\AriaShield`, retirés par l'opération élevée [`retirer_eleve`], et les clés de notification
+//! du registre, retirées sans droits par [`retirer_notifications`]. Uniquement des noms fixes : rien de ce que
+//! l'interface envoie ne choisit une cible.
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -16,6 +17,24 @@ pub const OPERATION: &str = "retirer-ancienne-version";
 const DOSSIER: &str = "Aria Shield";
 const EXE: &str = "Aria-Shield.exe";
 const TACHE: &str = r"\Aria Shield\Démarrage";
+/// Le dossier système de la 0.12, sous ProgramData. Les premiers essais de cette version l'ont aussi utilisé, avant
+/// que le résolveur passe dans le dossier de l'appli installée (#70).
+const DOSSIER_SYSTEME: &str = "AriaShield";
+/// Ce que la 0.12 et ces essais y écrivaient : Unbound, sa configuration, sa clé racine, ses journaux et la liste de
+/// blocage. Les fichiers provisoires (`.tmp`) y sont aussi à eux.
+const FICHIERS_SYSTEME: [&str; 8] = [
+    "unbound.exe",
+    "unbound.conf",
+    "root.key",
+    "unbound.log",
+    "unbound-console.log",
+    "blocage.conf",
+    "blocage.txt",
+    "blocage.json",
+];
+/// Les photos du DNS d'origine (0.12, puis ces essais). Restée là, une photo dit qu'un DNS n'a pas été rendu : le
+/// dossier se garde.
+const PHOTOS: [&str; 2] = ["dns-backup.json", "dns-origine.json"];
 
 /// Les fichiers de la 0.12 dans le dossier de données : son journal et le profil de son moteur d'affichage.
 #[must_use]
@@ -39,6 +58,95 @@ fn dossier_installe() -> Option<PathBuf> {
 #[must_use]
 pub fn copie_installee() -> bool {
     dossier_installe().is_some_and(|dossier| dossier.join(EXE).is_file())
+}
+
+/// Le dossier système de la 0.12, demandé à Windows et non à l'environnement.
+fn dossier_systeme() -> Option<PathBuf> {
+    program_data().ok().map(|dossier| dossier.join(DOSSIER_SYSTEME))
+}
+
+/// Le dossier système de la 0.12 est-il encore là ? Sans droits, il ne se lit pas : un refus dit aussi qu'il existe.
+#[must_use]
+pub fn dossier_systeme_present() -> bool {
+    dossier_systeme().is_some_and(|dossier| match fs::symlink_metadata(&dossier) {
+        Ok(_) => true,
+        Err(e) => e.kind() == std::io::ErrorKind::PermissionDenied,
+    })
+}
+
+/// `%ProgramData%`, demandé à Windows et non à l'environnement.
+///
+/// # Errors
+/// Windows ne connaît pas ce dossier.
+pub(crate) fn program_data() -> Result<PathBuf, String> {
+    systeme::program_data()
+}
+
+/// Un fichier que la 0.12 écrivait dans son dossier système.
+fn est_un_fichier_systeme(nom: &str) -> bool {
+    let nom = nom.to_lowercase();
+    FICHIERS_SYSTEME.contains(&nom.as_str()) || nom.ends_with(".tmp")
+}
+
+/// Range le dossier système de la 0.12 et rend la ligne qui le dit. `droits_ouverts` : pourquoi le dossier ou un de
+/// ses parents n'est pas réservé aux administrateurs, s'il ne l'est pas. Dans ce cas, ou s'il garde une photo du DNS,
+/// rien n'y est retiré. Sinon, seuls les fichiers connus partent, jamais un sous-dossier, puis le dossier s'il est
+/// vide.
+fn ranger_le_dossier_systeme(dossier: &Path, droits_ouverts: Option<String>) -> String {
+    let nom = dossier.display();
+    match fs::symlink_metadata(dossier) {
+        Ok(infos) if infos.is_dir() => {}
+        Ok(_) => return format!("« {nom} » reste : ce n'est pas un vrai dossier, rien n'y est retiré"),
+        Err(e) => return format!("« {nom} » reste : il ne se lit pas ({e})"),
+    }
+    if let Some(raison) = droits_ouverts {
+        return format!(
+            "« {nom} » reste : ses droits ne sont pas réservés aux administrateurs ({raison}), rien n'y est retiré ; \
+             supprime-le toi-même si tu n'en as plus besoin"
+        );
+    }
+    if let Some(photo) = PHOTOS.iter().find(|photo| dossier.join(photo).exists()) {
+        return format!(
+            "« {nom} » reste : il garde une photo du DNS d'origine qui n'a pas été rendue ({photo}) ; vérifie le DNS \
+             de tes cartes réseau avant de le supprimer"
+        );
+    }
+    let entrees = match fs::read_dir(dossier) {
+        Ok(entrees) => entrees,
+        Err(e) => return format!("« {nom} » reste : il ne se lit pas ({e})"),
+    };
+    let mut autres = 0_usize;
+    let mut refus = Vec::new();
+    for entree in entrees {
+        let Ok(entree) = entree else {
+            autres += 1;
+            continue;
+        };
+        let fichier = entree.file_type().is_ok_and(|genre| genre.is_file());
+        let nom_entree = entree.file_name().to_string_lossy().into_owned();
+        if fichier && est_un_fichier_systeme(&nom_entree) {
+            if let Err(e) = fs::remove_file(entree.path()) {
+                refus.push(format!("{nom_entree} ({e})"));
+            }
+        } else {
+            autres += 1;
+        }
+    }
+    if !refus.is_empty() {
+        return format!(
+            "« {nom} » reste en partie, ferme la 0.12 puis réessaie : {}",
+            refus.join(", ")
+        );
+    }
+    if autres > 0 {
+        return format!(
+            "fichiers de la 0.12 retirés de « {nom} » ; {autres} élément(s) qui ne sont pas à elle restent"
+        );
+    }
+    match fs::remove_dir(dossier) {
+        Ok(()) => format!("dossier système de la 0.12 retiré (« {nom} »)"),
+        Err(e) => format!("le dossier vide « {nom} » reste : {e}"),
+    }
 }
 
 /// Un fichier que la 0.12 écrivait dans son dossier de Program Files.
@@ -129,6 +237,32 @@ mod systeme {
         let system32 = crate::systeme::system32().ok_or("le dossier système de Windows est introuvable")?;
         Ok(crate::systeme::commande(&system32.join("schtasks.exe")))
     }
+
+    /// `%ProgramData%`, demandé à Windows.
+    #[allow(unsafe_code)]
+    pub fn program_data() -> Result<std::path::PathBuf, String> {
+        use windows::Win32::System::Com::CoTaskMemFree;
+        use windows::Win32::UI::Shell::{FOLDERID_ProgramData, KF_FLAG_DEFAULT, SHGetKnownFolderPath};
+
+        // SAFETY : un identifiant de dossier connu, pour le compte courant ; la chaîne rendue est libérée ci-dessous.
+        let chemin = unsafe { SHGetKnownFolderPath(&FOLDERID_ProgramData, KF_FLAG_DEFAULT, None) }
+            .map_err(|e| format!("le dossier ProgramData est introuvable : {e}"))?;
+        // SAFETY : chaîne terminée par un zéro, rendue par Windows.
+        let texte = unsafe { chemin.to_string() };
+        // SAFETY : libérée une seule fois, comme le demande l'API.
+        unsafe { CoTaskMemFree(Some(chemin.as_ptr().cast())) };
+        texte
+            .map(std::path::PathBuf::from)
+            .map_err(|e| format!("le dossier ProgramData est illisible : {e}"))
+    }
+
+    /// Pourquoi `dossier`, ou un de ses parents, n'est pas réservé aux administrateurs ; rien s'il l'est.
+    pub fn droits_ouverts(dossier: &std::path::Path) -> Option<String> {
+        match aria_coeur::reserve::windows::pourquoi_non_reserve(dossier) {
+            Ok(raison) => raison,
+            Err(e) => Some(format!("droits illisibles : {e}")),
+        }
+    }
 }
 
 #[cfg(not(windows))]
@@ -141,6 +275,14 @@ mod systeme {
 
     pub fn schtasks() -> Result<Command, String> {
         Err("Windows seulement".to_owned())
+    }
+
+    pub fn program_data() -> Result<std::path::PathBuf, String> {
+        Err("Windows seulement".to_owned())
+    }
+
+    pub fn droits_ouverts(_dossier: &std::path::Path) -> Option<String> {
+        Some("Windows seulement".to_owned())
     }
 }
 
@@ -161,8 +303,10 @@ fn retirer_la_tache() -> Result<bool, String> {
     Ok(true)
 }
 
-/// L'opération élevée : retire la tâche et la copie de Program Files. Elle ne reçoit rien. Sans danger quel que soit
-/// le demandeur : au pire, la 0.12 ne démarre plus avec Windows.
+/// L'opération élevée : retire la tâche, la copie de Program Files et le dossier système. Elle ne reçoit rien. Sans
+/// danger quel que soit le demandeur : au pire, la 0.12 ne démarre plus avec Windows et réinstalle son résolveur à son
+/// prochain lancement. Le dossier système ne se range que si ses droits sont réservés aux administrateurs : ses
+/// fichiers ne peuvent alors pas avoir été remplacés par un lien.
 ///
 /// # Errors
 /// Le verrou au démarrage de la 0.12 est posé (sans elle, plus rien ne le lève à l'ouverture de session), ou Windows
@@ -181,6 +325,10 @@ pub fn retirer_eleve(_client: &Client, _demande: &Value) -> Result<Value, String
     }
     if let Some(dossier) = dossier_installe().filter(|d| fs::symlink_metadata(d).is_ok()) {
         faits.extend(retirer_la_copie(&dossier)?);
+    }
+    if let Some(dossier) = dossier_systeme().filter(|_| dossier_systeme_present()) {
+        let ouverts = systeme::droits_ouverts(&dossier);
+        faits.push(ranger_le_dossier_systeme(&dossier, ouverts));
     }
     Ok(json!(faits))
 }
@@ -265,7 +413,7 @@ mod notifications {
 /// Reste-t-il de la 0.12 quelque chose que le socle ne range pas ?
 #[must_use]
 pub fn presente() -> bool {
-    copie_installee() || notifications::presentes()
+    copie_installee() || dossier_systeme_present() || notifications::presentes()
 }
 
 /// Retire les clés de notification de la 0.12 ; `true` s'il y en avait.
@@ -301,6 +449,89 @@ mod tests {
         assert!(temp.join("a-moi.txt").is_file() && temp.join("sous-dossier").is_dir());
         assert!(!temp.join("Aria-Shield.exe").exists() && !temp.join("tache.xml").exists());
         fs::remove_dir_all(&temp).unwrap();
+    }
+
+    /// Un dossier système d'essai, propre à ce test.
+    fn dossier_d_essai(nom: &str) -> PathBuf {
+        let temp = std::env::temp_dir().join(format!("aria-shield-{nom}-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&temp);
+        fs::create_dir_all(&temp).unwrap();
+        temp
+    }
+
+    #[test]
+    fn le_dossier_systeme_sans_reste_etranger_part_entier() {
+        let temp = dossier_d_essai("systeme-entier");
+        for nom in [
+            "unbound.exe",
+            "unbound.conf",
+            "root.key",
+            "blocage.conf",
+            "blocage.tmp",
+        ] {
+            fs::write(temp.join(nom), b"x").unwrap();
+        }
+
+        let ligne = ranger_le_dossier_systeme(&temp, None);
+
+        assert!(ligne.starts_with("dossier système de la 0.12 retiré"), "{ligne}");
+        assert!(!temp.exists());
+    }
+
+    #[test]
+    fn ce_qui_n_est_pas_a_la_0_12_reste_dans_le_dossier_systeme() {
+        let temp = dossier_d_essai("systeme-autres");
+        fs::create_dir_all(temp.join("sous-dossier")).unwrap();
+        for nom in ["unbound.log", "a-moi.txt"] {
+            fs::write(temp.join(nom), b"x").unwrap();
+        }
+
+        let ligne = ranger_le_dossier_systeme(&temp, None);
+
+        assert!(ligne.contains("2 élément"), "{ligne}");
+        assert!(!temp.join("unbound.log").exists());
+        assert!(temp.join("a-moi.txt").is_file() && temp.join("sous-dossier").is_dir());
+        fs::remove_dir_all(&temp).unwrap();
+    }
+
+    #[test]
+    fn une_photo_du_dns_garde_le_dossier_systeme_entier() {
+        for photo in PHOTOS {
+            let temp = dossier_d_essai("systeme-photo");
+            fs::write(temp.join(photo), b"{}").unwrap();
+            fs::write(temp.join("unbound.conf"), b"x").unwrap();
+
+            let ligne = ranger_le_dossier_systeme(&temp, None);
+
+            assert!(ligne.contains(photo), "{ligne}");
+            assert!(temp.join(photo).is_file() && temp.join("unbound.conf").is_file());
+            fs::remove_dir_all(&temp).unwrap();
+        }
+    }
+
+    #[test]
+    fn des_droits_ouverts_gardent_le_dossier_systeme_entier() {
+        let temp = dossier_d_essai("systeme-droits");
+        fs::write(temp.join("unbound.exe"), b"x").unwrap();
+
+        let ligne = ranger_le_dossier_systeme(
+            &temp,
+            Some("« C:\\ProgramData » : BUILTIN\\Utilisateurs peut le renommer ou le remplacer".to_owned()),
+        );
+
+        assert!(ligne.contains("pas réservés aux administrateurs"), "{ligne}");
+        assert!(temp.join("unbound.exe").is_file());
+        fs::remove_dir_all(&temp).unwrap();
+    }
+
+    #[test]
+    fn un_dossier_systeme_absent_se_dit_sans_erreur() {
+        let temp = std::env::temp_dir().join(format!("aria-shield-systeme-absent-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&temp);
+
+        let ligne = ranger_le_dossier_systeme(&temp, None);
+
+        assert!(ligne.contains("reste : il ne se lit pas"), "{ligne}");
     }
 
     #[cfg(windows)]

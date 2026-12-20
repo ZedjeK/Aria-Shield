@@ -39,8 +39,8 @@
 {#if presente}
   <Panneau titre="Restes de la version 0.12">
     <p class="aide">
-      La 0.12 gardait sa propre copie et ses clés dans Windows, et pouvait se lancer à l’ouverture de ta session. Les
-      retirer peut demander ton accord à Windows. Tes données ne bougent pas.
+      La 0.12 gardait sa propre copie, son résolveur et ses clés dans Windows, et pouvait se lancer à l’ouverture de
+      ta session. Les retirer peut demander ton accord à Windows. Tes données ne bougent pas.
     </p>
     <div class="actions">
       <Bouton desactive={enCours} onclick={retirer}>Retirer la 0.12</Bouton>

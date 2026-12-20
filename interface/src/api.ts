@@ -6,7 +6,7 @@ import { invoke } from '@tauri-apps/api/core';
 /** Reste-t-il de la 0.12 quelque chose à retirer hors du dossier de données ? */
 export const etatAncienneVersion = (): Promise<boolean> => invoke<boolean>('etat_ancienne_version');
 
-/** Retire la tâche de démarrage, la copie et les clés de la 0.12 ; rend une ligne par retrait. */
+/** Retire la tâche de démarrage, la copie, le dossier système et les clés de la 0.12 ; rend une ligne par retrait. */
 export const retirerAncienneVersion = (): Promise<string[]> => invoke<string[]>('retirer_ancienne_version');
 
 /** Un profil VPN, sans aucune clé secrète. */
