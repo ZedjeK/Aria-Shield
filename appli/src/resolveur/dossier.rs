@@ -1,6 +1,9 @@
-//! `%ProgramData%\AriaShield` : la configuration, la clé racine et le journal d'Unbound, la liste de blocage et la
-//! photo du DNS. Unbound tourne avec les droits : ce dossier n'est modifiable que par le système et les
-//! administrateurs. Un dossier déjà là qui n'est pas à eux est mis de côté, jamais repris.
+//! `%ProgramFiles%\Aria-Shield\resolveur` : la configuration, la clé racine et le journal d'Unbound, la liste de
+//! blocage et la photo du DNS. Unbound tourne avec les droits : ce dossier n'est modifiable que par le système et les
+//! administrateurs. Il vit dans le dossier de l'appli installée, que le socle juge déjà à chaque lancement (décision
+//! 0017 du modèle) : un `C:\ProgramData` ouvert à tous ne le touche plus (#70). Les mises à jour du socle ne
+//! remplacent que les fichiers livrés, et laissent ce sous-dossier ; la désinstallation le retire avec le reste. Un
+//! dossier déjà là qui n'est pas aux administrateurs est mis de côté, jamais repris.
 
 use std::os::windows::ffi::OsStrExt;
 use std::path::{Path, PathBuf};
@@ -11,30 +14,16 @@ use windows::Win32::Security::Authorization::{
 };
 use windows::Win32::Security::{PSECURITY_DESCRIPTOR, SECURITY_ATTRIBUTES};
 use windows::Win32::Storage::FileSystem::CreateDirectoryW;
-use windows::Win32::System::Com::CoTaskMemFree;
-use windows::Win32::UI::Shell::{FOLDERID_ProgramData, KF_FLAG_DEFAULT, SHGetKnownFolderPath};
 use windows::core::PCWSTR;
+
+/// Le sous-dossier du résolveur, dans le dossier de l'appli installée.
+const NOM: &str = "resolveur";
 
 /// Propriétaire : les administrateurs ; accès complet au système et à eux seuls, sans héritage.
 const RESERVE: &str = "O:BAD:P(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)";
 
 fn large(texte: &std::ffi::OsStr) -> Vec<u16> {
     texte.encode_wide().chain(Some(0)).collect()
-}
-
-/// `%ProgramData%`, demandé à Windows et non à l'environnement.
-#[allow(unsafe_code)]
-fn program_data() -> Result<PathBuf, String> {
-    // SAFETY : un identifiant de dossier connu, pour le compte courant ; la chaîne rendue est libérée ci-dessous.
-    let chemin = unsafe { SHGetKnownFolderPath(&FOLDERID_ProgramData, KF_FLAG_DEFAULT, None) }
-        .map_err(|e| format!("le dossier ProgramData est introuvable : {e}"))?;
-    // SAFETY : chaîne terminée par un zéro, rendue par Windows.
-    let texte = unsafe { chemin.to_string() };
-    // SAFETY : libérée une seule fois, comme le demande l'API.
-    unsafe { CoTaskMemFree(Some(chemin.as_ptr().cast())) };
-    texte
-        .map(PathBuf::from)
-        .map_err(|e| format!("le dossier ProgramData est illisible : {e}"))
 }
 
 /// Crée `dossier` avec ses droits déjà posés : aucun instant où un autre pourrait y écrire.
@@ -72,8 +61,8 @@ fn creer_reserve(dossier: &Path) -> Result<bool, String> {
 }
 
 /// Le dossier lui-même est-il en cause dans `raison` (ce que rend `pourquoi_non_reserve`, qui commence par le nom du
-/// premier maillon refusé) ? Sinon c'est un de ses parents, `C:\ProgramData` ouvert à tous les utilisateurs par
-/// exemple : renommer le dossier n'y change rien, et le neuf serait refusé pour la même raison.
+/// premier maillon refusé) ? Sinon c'est un de ses parents, ouvert à tous les utilisateurs : renommer le dossier n'y
+/// change rien, et le neuf serait refusé pour la même raison.
 fn est_en_cause(raison: &str, dossier: &Path) -> bool {
     let complet = std::path::absolute(dossier).unwrap_or_else(|_| dossier.to_path_buf());
     raison.starts_with(&format!("« {} » ", complet.display()))
@@ -110,12 +99,33 @@ pub fn preparer_la(dossier: &Path) -> Result<(), String> {
     }
 }
 
-/// Le dossier d'Aria Shield dans ProgramData, prêt à l'emploi.
+/// Le dossier qui reçoit [`NOM`] : celui de l'appli installée, `%ProgramFiles%\Aria-Shield`, demandé à Windows et
+/// non à l'environnement. En développement, celui de l'exe compilé, comme le socle pour ses bibliothèques livrées.
+fn dossier_de_l_appli() -> Result<PathBuf, String> {
+    if cfg!(debug_assertions) {
+        return std::env::current_exe()
+            .ok()
+            .and_then(|exe| exe.parent().map(Path::to_path_buf))
+            .ok_or_else(|| "dossier de l'appli introuvable".to_owned());
+    }
+    aria_coeur::reserve::windows::programmes()
+        .map(|programmes| programmes.join(aria_coeur::identite::nom_exe()))
+        .map_err(|e| format!("le dossier des programmes de Windows est introuvable : {e}"))
+}
+
+/// Le dossier du résolveur, prêt à l'emploi.
 ///
 /// # Errors
-/// Il ne se crée pas, ou un dossier suspect ne s'écarte pas.
+/// L'appli n'est pas installée, le dossier ne se crée pas, ou un dossier suspect ne s'écarte pas.
 pub fn preparer() -> Result<PathBuf, String> {
-    let dossier = program_data()?.join("AriaShield");
+    let appli = dossier_de_l_appli()?;
+    if !appli.is_dir() {
+        return Err(format!(
+            "« {} » est introuvable : réinstalle l'appli depuis le zip d'une version",
+            appli.display()
+        ));
+    }
+    let dossier = appli.join(NOM);
     preparer_la(&dossier)?;
     Ok(dossier)
 }
@@ -126,19 +136,19 @@ mod tests {
 
     #[test]
     fn seul_le_dossier_lui_meme_se_renomme() {
-        let dossier = Path::new(r"C:\ProgramData\AriaShield");
+        let dossier = Path::new(r"C:\Program Files\Aria-Shield\resolveur");
         // Le dossier est refusé pour lui-même : il se met de côté.
         assert!(est_en_cause(
-            "« C:\\ProgramData\\AriaShield » : son propriétaire (S-1-5-21-1) peut en changer les droits",
+            "« C:\\Program Files\\Aria-Shield\\resolveur » : son propriétaire (S-1-5-21-1) peut en changer les droits",
             dossier
         ));
         assert!(est_en_cause(
-            "« C:\\ProgramData\\AriaShield » : BUILTIN\\Utilisateurs peut y écrire",
+            "« C:\\Program Files\\Aria-Shield\\resolveur » : BUILTIN\\Utilisateurs peut y écrire",
             dossier
         ));
         // Un parent est refusé : renommer le dossier n'y changerait rien.
         assert!(!est_en_cause(
-            "« C:\\ProgramData » : BUILTIN\\Utilisateurs peut le renommer ou le remplacer",
+            "« C:\\Program Files » : BUILTIN\\Utilisateurs peut le renommer ou le remplacer",
             dossier
         ));
         assert!(!est_en_cause(
@@ -146,7 +156,10 @@ mod tests {
             dossier
         ));
         // Un autre dossier au nom qui commence pareil n'est pas lui.
-        assert!(!est_en_cause("« C:\\ProgramData\\AriaShield2 » : x", dossier));
+        assert!(!est_en_cause(
+            "« C:\\Program Files\\Aria-Shield\\resolveur2 » : x",
+            dossier
+        ));
     }
 }
 
@@ -158,7 +171,9 @@ mod essais {
     #[ignore = "demande les droits administrateur : à jouer dans Windows Sandbox"]
     fn un_dossier_suspect_est_ecarte_et_le_neuf_est_reserve() {
         assert_eq!(std::env::var("USERNAME").as_deref(), Ok("WDAGUtilityAccount"));
-        let base = program_data().unwrap().join("aria-essai-dossier");
+        let base = crate::ancienne::program_data()
+            .unwrap()
+            .join("aria-essai-dossier");
         std::fs::create_dir_all(&base).unwrap();
         std::fs::write(base.join("piege.txt"), "x").unwrap();
         // Créé par un administrateur sous ProgramData, il hérite de droits ouverts aux utilisateurs.

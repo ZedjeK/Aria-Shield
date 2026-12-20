@@ -347,11 +347,13 @@ mod tests {
 
     #[test]
     fn la_configuration_reste_locale_et_sans_redirection() {
-        let dossier = Path::new(r"C:\ProgramData\AriaShield");
+        // Le dossier de l'appli installée a une espace : chaque chemin reste entre guillemets.
+        let dossier = Path::new(r"C:\Program Files\Aria-Shield\resolveur");
         let texte = configuration(dossier, true, None);
         for attendu in [
-            "directory: \"C:/ProgramData/AriaShield\"",
-            "auto-trust-anchor-file: \"C:/ProgramData/AriaShield/root.key\"",
+            "directory: \"C:/Program Files/Aria-Shield/resolveur\"",
+            "logfile: \"C:/Program Files/Aria-Shield/resolveur/unbound.log\"",
+            "auto-trust-anchor-file: \"C:/Program Files/Aria-Shield/resolveur/root.key\"",
             "interface: 127.0.0.1",
             "interface: ::1",
             "prefer-ip4: yes",
