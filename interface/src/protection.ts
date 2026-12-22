@@ -88,6 +88,18 @@ export function derniereDe(niveau: Niveau): 'aucune' | 'dns' | 'discret' {
   return niveau === 'discret' ? 'discret' : niveau === 'resolveur' ? 'dns' : 'aucune';
 }
 
+/**
+ * Windows interroge-t-il encore le résolveur d'Aria alors qu'il ne tourne plus (plantage, coupure de courant) ? Sans
+ * protection retenue, un DNS sur la boucle locale appartient à un autre programme : rien à dire.
+ */
+export function dnsReste(
+  niveau: Niveau,
+  derniere: 'aucune' | 'dns' | 'discret',
+  cartes: readonly { aria: boolean }[],
+): boolean {
+  return niveau === 'aucun' && derniere !== 'aucune' && cartes.some((c) => c.aria);
+}
+
 /** Le verdict d'une fuite : les sites voient-ils encore l'adresse d'avant ? */
 export function comparer(
   avant: { v4: string | null; v6: string | null },

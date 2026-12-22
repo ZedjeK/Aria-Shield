@@ -1,6 +1,7 @@
 // L'état réel de la protection, partagé entre les pages, les pastilles et le fond. Il est relu auprès du processus
 // élevé ; une action en cours suspend la relecture et grise les boutons.
 import {
+  cartesReseau,
   deproteger,
   demarrerResolveur,
   etatProtection,
@@ -12,7 +13,7 @@ import {
   type DerniereProtection,
   type EtatProtection,
 } from './api';
-import { derniereDe, type Niveau } from './protection';
+import { derniereDe, dnsReste, type Niveau } from './protection';
 
 type Signaler = (texte: string, erreur?: boolean) => void;
 
@@ -24,12 +25,15 @@ export const situation = $state<{
   avant: Adresses | null;
   /** La protection à reprendre quand elle demande l'accord de Windows : l'Accueil la propose. */
   aReprendre: DerniereProtection;
+  /** Le DNS de Windows est resté sur Aria après un arrêt brutal : l'Accueil propose de le remettre. */
+  dnsReste: boolean;
 }>({
   niveau: 'aucun',
   tunnel: { actif: false, resolveur: false, eleve: false },
   occupe: false,
   avant: null,
   aReprendre: 'aucune',
+  dnsReste: false,
 });
 
 /** Les essais de reprise au lancement : toutes les quinze secondes, pendant trois minutes au plus. */
@@ -40,6 +44,18 @@ let lecture = false;
 /** Toute action de l'utilisateur annule la reprise en cours. */
 let gestes = 0;
 
+const niveauDe = (etat: EtatProtection): Niveau => (etat.actif ? 'discret' : etat.resolveur ? 'resolveur' : 'aucun');
+
+/** Cherche un DNS resté sur Aria. L'état est redemandé : celui de la fenêtre n'est pas encore lu à l'ouverture. */
+export async function chercherDnsReste(): Promise<void> {
+  try {
+    const [etat, reglages, cartes] = await Promise.all([etatProtection(), lireReglagesShield(), cartesReseau()]);
+    situation.dnsReste = !situation.occupe && dnsReste(niveauDe(etat), reglages.derniere, cartes);
+  } catch {
+    // Sans réponse, rien à affirmer : la page « Résolveur DNS » montre les cartes et dit l'erreur.
+  }
+}
+
 /** Relit l'état ; une lecture à la fois, aucune pendant une action. */
 export async function relire(): Promise<void> {
   if (lecture || situation.occupe) return;
@@ -47,7 +63,7 @@ export async function relire(): Promise<void> {
   try {
     const tunnel = await etatProtection();
     situation.tunnel = tunnel;
-    situation.niveau = tunnel.actif ? 'discret' : tunnel.resolveur ? 'resolveur' : 'aucun';
+    situation.niveau = niveauDe(tunnel);
   } catch {
     // Sans réponse, l'affichage reste tel qu'il est : la prochaine lecture le corrige.
   } finally {
@@ -78,6 +94,7 @@ export async function changer(action: () => Promise<unknown>, fait: string, sign
   if (await agir(action, fait, signaler)) {
     situation.aReprendre = 'aucune';
     await retenirProtection(derniereDe(situation.niveau)).catch((e: unknown) => signaler(String(e), true));
+    await chercherDnsReste();
   }
 }
 

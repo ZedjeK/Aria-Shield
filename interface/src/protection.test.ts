@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { age, comparer, derniereDe, taille, moteurs, pastillesDuNiveau, sasActifs, titreDuNiveau } from './protection';
+import { age, comparer, derniereDe, dnsReste, taille, moteurs, pastillesDuNiveau, sasActifs, titreDuNiveau } from './protection';
 
 describe('le niveau de protection', () => {
   it('ferme les deux sas en mode Discret, le premier seul avec le résolveur', () => {
@@ -35,6 +35,25 @@ describe('les valeurs du tunnel', () => {
     expect(taille(0)).toBe('0 octets');
     expect(taille(1536)).toBe('1,5 Ko');
     expect(taille(48 * 1024 * 1024)).toBe('48 Mo');
+  });
+});
+
+describe('un DNS resté sur Aria', () => {
+  const aria = [{ aria: false }, { aria: true }];
+
+  it('se dit quand rien ne tourne alors qu’une protection était en place', () => {
+    expect(dnsReste('aucun', 'discret', aria)).toBe(true);
+    expect(dnsReste('aucun', 'dns', aria)).toBe(true);
+  });
+
+  it('ne se dit ni pendant une protection, ni sans carte sur Aria', () => {
+    expect(dnsReste('resolveur', 'dns', aria)).toBe(false);
+    expect(dnsReste('discret', 'discret', aria)).toBe(false);
+    expect(dnsReste('aucun', 'dns', [{ aria: false }])).toBe(false);
+  });
+
+  it('ne se dit pas pour un autre résolveur local, quand Aria n’avait rien en place', () => {
+    expect(dnsReste('aucun', 'aucune', aria)).toBe(false);
   });
 });
 

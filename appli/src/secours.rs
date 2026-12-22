@@ -50,7 +50,12 @@ pub fn deverrouiller() {
         return;
     }
     match verrou::retirer() {
-        Ok(()) => dire("Verrou retiré : Aria Shield ne bloque plus ta connexion.", false),
+        // Le DNS ne se touche pas ici : une protection peut encore tourner et s'en servir.
+        Ok(()) => dire(
+            "Verrou retiré : Aria Shield ne bloque plus ta connexion.\n\nSi les sites ne s'ouvrent toujours pas, ouvre \
+             Aria Shield et choisis « Remettre mon DNS » sur l'Accueil.",
+            false,
+        ),
         Err(e) => dire(&format!("Le verrou n'a pas pu être retiré : {e}"), true),
     }
 }

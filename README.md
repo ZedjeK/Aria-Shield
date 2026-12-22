@@ -85,8 +85,12 @@ Le dossier décompressé ne sert plus ensuite : tu peux le supprimer.
   fonctionnent après un refus.
 - **Plus rien ne sort après un redémarrage** : le verrou au démarrage est posé et la protection n'est pas remontée.
   Lance `"%ProgramFiles%\Aria-Shield\Aria-Shield.exe" --deverrouiller` et accepte la demande de Windows.
-- **Le DNS reste sur 127.0.0.1** après un arrêt brutal : page « Résolveur DNS », onglet « Cartes réseau », « Remettre
-  mon DNS », ou « Tout restaurer » sur l'Accueil.
+  Si les sites ne s'ouvrent toujours pas, le DNS est aussi à remettre (ligne suivante).
+- **Les sites ne s'ouvrent plus après un plantage ou une coupure de courant** : le DNS de Windows est resté sur
+  `127.0.0.1`. Ouvre Aria : l'Accueil le dit et propose « Remettre mon DNS ». Si l'appli ne s'ouvre pas, dans un
+  terminal en administrateur, avec le nom de ta carte réseau (`Get-NetAdapter` le donne) :
+  `Set-DnsClientServerAddress -InterfaceAlias "Ethernet" -ResetServerAddresses`. La carte reprend un DNS automatique ;
+  un DNS que tu avais fixé à la main est à ressaisir.
 
 Pour signaler un problème : page « Journal », bouton « Exporter le diagnostic ». Le texte copié ne contient aucun
 secret, et les réglages de l'appli (domaines, profils) n'y sont pas recopiés. Relis-le avant de le coller dans le

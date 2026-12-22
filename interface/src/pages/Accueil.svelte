@@ -10,7 +10,7 @@
   import Restes012 from '../composants/Restes012.svelte';
   import { demarrerResolveur } from '../api';
   import { moteurs, titreDuNiveau } from '../protection';
-  import { activer, changer, desactiver, situation } from '../situation.svelte';
+  import { activer, changer, chercherDnsReste, desactiver, situation } from '../situation.svelte';
   import { mettreAJour, tor } from '../tor.svelte';
 
   interface Props {
@@ -26,12 +26,29 @@
   const protege = $derived(situation.niveau === 'discret');
   const profil = $derived(carnet.profils.find((p) => p.actif));
 
-  onMount(() => void chargerProfils());
+  onMount(() => {
+    void chargerProfils();
+    void chercherDnsReste();
+  });
 </script>
 
 <h1>Accueil</h1>
 {#if identite}<p class="sous-titre">{identite.promesse}</p>{/if}
 <Restes012 {signaler} />
+
+{#if situation.dnsReste && situation.niveau === 'aucun'}
+  <Panneau titre="Ton DNS est resté sur Aria">
+    <p class="aide">
+      Aria s’est arrêtée sans pouvoir remettre ton DNS : Windows interroge encore ton résolveur, qui ne tourne plus. Les
+      sites ne s’ouvriront pas tant que tu n’as pas remis ton DNS, ou repris ta protection.
+    </p>
+    <div class="actions">
+      <Bouton genre="secondaire" desactive={situation.occupe} onclick={() => void desactiver(signaler, 'Ton DNS est revenu.')}>
+        Remettre mon DNS
+      </Bouton>
+    </div>
+  </Panneau>
+{/if}
 
 {#if tor.nouvelle}
   <Panneau titre="Tor Browser">
