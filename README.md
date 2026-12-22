@@ -6,7 +6,8 @@
 <h1 align="center">Aria Shield</h1>
 
 <p align="center">
-  <strong>Naviguer discrètement en un clic : un résolveur DNS à toi, un VPN avec kill switch et Tor Browser, dans une seule appli.</strong>
+  <strong>Naviguer discrètement en un clic : un résolveur DNS à toi, un VPN avec kill switch et Tor Browser, dans une
+  seule appli.</strong>
 </p>
 
 <p align="center">
@@ -26,15 +27,10 @@
   · <a href="#limites-à-connaître">Limites à connaître</a>
 </p>
 
-<!--
-  La capture de l'appli : retire ce commentaire quand docs/capture.png existe (fiche, « Capture du README »).
-  Le texte alternatif décrit ce que montre l'écran ; les données personnelles sont floutées
-  (recette, « Avant le tag »).
-
 <p align="center">
-  <img src="docs/capture.png" width="900" alt="Aria Shield : ce que montre la capture, en une ou deux phrases">
+  <img src="docs/capture.png" width="900"
+    alt="Aria Shield, Accueil en mode Discret : tunnel ouvert, kill switch armé (données de démonstration)">
 </p>
--->
 
 ## Ce qu'il fait
 
@@ -141,8 +137,8 @@ l'appli le laisse alors en place et te dit pourquoi.
 ## Désinstaller
 
 Dans les Paramètres, panneau « Installation », bouton « Désinstaller ». L'appli coupe d'abord la protection et le
-verrou, et rend à Windows son DNS ; si une carte réseau le refuse, le bilan le dit et explique quoi faire. Elle retire son dossier de `%ProgramFiles%`, résolveur compris, son démarrage avec Windows et son raccourci. Tes
-données restent dans `%USERPROFILE%\.Aria-Shield` : supprime-le pour tout effacer.
+verrou, et rend à Windows son DNS ; si une carte réseau le refuse, le bilan le dit et explique quoi faire. Elle retire
+son dossier de `%ProgramFiles%`, résolveur compris, son démarrage avec Windows et son raccourci. Tes données restent dans `%USERPROFILE%\.Aria-Shield` : supprime-le pour tout effacer.
 
 ## Mises à jour
 
@@ -157,9 +153,10 @@ empreinte), et la version précédente gardée. La mise à jour attend que la pr
 - **Rien ne reste derrière toi** : quand tu désactives, quittes ou que l'appli plante, ton DNS d'origine revient, le
   kill switch disparaît et la carte du tunnel est retirée. Seule exception voulue : le verrou au démarrage.
 - **Connexions sortantes** : `api.github.com` et `github.com` (mises à jour), `api.ipify.org` et `api6.ipify.org`
-  (ton IP, à l'activation et sur la page Tests), `small.oisd.nl` ou `big.oisd.nl` (liste de blocage, si activée), `aus1.torproject.org` (nouvelle version de Tor
-  Browser, à chaque lancement) puis `dist.torproject.org` (mise à jour, sur ton clic),
-  les serveurs DNS racine et faisant autorité (Unbound), et le serveur de ton profil VPN.
+  (ton IP, à l'activation et sur la page Tests), `small.oisd.nl` ou `big.oisd.nl` (liste de blocage, si activée),
+  `aus1.torproject.org` (nouvelle version de Tor Browser, à chaque lancement si la recherche de mises à jour est
+  activée) puis `dist.torproject.org`, `archive.torproject.org` et `openpgpkey.torproject.org` (mise à jour, sur ton
+  clic), les serveurs DNS racine et faisant autorité (Unbound), et le serveur de ton profil VPN.
 - **Secrets** : chiffrés avec la protection des données de Windows (DPAPI) pour ton compte. Une autre appli lancée
   sous ton compte peut les déchiffrer : cette protection vise la copie du dossier sur un autre compte ou un autre PC.
 - **Composants vérifiés** : Unbound et le pilote WireGuard sont contrôlés par leur empreinte avant chaque usage.
@@ -186,9 +183,16 @@ Signature du code : voir [docs/POLITIQUE-SIGNATURE.md](docs/POLITIQUE-SIGNATURE.
 
 | Composant | Source | Vérification |
 | --- | --- | --- |
-| Unbound 1.26.1 | NLnet Labs, zip portable, signature PGP vérifiée | SHA-256 de `unbound.exe` : `8fd7f2d2ad66261ea09e345dd0ffcde7428c404f474fcf459ef6c3d05470fa24` |
-| WireGuardNT 1.1 | download.wireguard.com, signé « WireGuard LLC » | SHA-256 de `wireguard.dll` : `b1b85e072c45d81358be29d94c599dc76652f912be8c0f0a41e2d5d89a6461d3` |
-| Tor Browser 15.0.24 | dist.torproject.org ou son archive, signature PGP des développeurs | revérifiée avant chaque exécution |
+| Unbound 1.26.1 | NLnet Labs, zip portable, signature PGP vérifiée | empreinte de `unbound.exe` |
+| WireGuardNT 1.1 | download.wireguard.com, signé « WireGuard LLC » | empreinte de `wireguard.dll` |
+| Tor Browser 15.0.24 | dist.torproject.org ou son archive | signature PGP, revérifiée avant chaque exécution |
+
+Les empreintes SHA-256 attendues :
+
+```text
+unbound.exe    8fd7f2d2ad66261ea09e345dd0ffcde7428c404f474fcf459ef6c3d05470fa24
+wireguard.dll  b1b85e072c45d81358be29d94c599dc76652f912be8c0f0a41e2d5d89a6461d3
+```
 
 Le détail et les licences : [LICENCES-TIERS.txt](LICENCES-TIERS.txt).
 
