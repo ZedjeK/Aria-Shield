@@ -91,6 +91,8 @@ Ce que cette appli fait autrement que le modèle, avec la raison. Un écart qui 
   `%ProgramFiles%\Aria-Shield\resolveur`, pas dans le dossier de données, parce que le processus élevé n'écrit que
   dans des dossiers réservés aux administrateurs. Ce dossier est sous celui que le socle juge à chaque lancement
   (décision 0017 du modèle) : un `C:\ProgramData` ouvert à tous les utilisateurs ne bloque plus le résolveur (#70). La
-  désinstallation le retire avec le reste : coupe la protection avant, pour que le DNS d'origine revienne.
+  désinstallation coupe d'abord la protection, retire le verrou et rend le DNS d'origine, puis retire ce dossier avec le
+  reste. Une carte qui refuse son DNS se dit dans le bilan, avec le geste à faire ; la désinstallation continue, le
+  socle ne sait pas l'arrêter là.
 
 Les lignes « à renseigner » se complètent avant la première ligne de code.

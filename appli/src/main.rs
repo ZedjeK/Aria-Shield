@@ -155,6 +155,8 @@ fn main() {
     .elevee_en_permanence()
     .dll_livrees(BIBLIOTHEQUES)
     .operations_permanentes(OPERATIONS, Some(protection::a_l_arret))
+    // La photo du DNS d'origine part avec le programme : le DNS revient avant.
+    .a_la_desinstallation("La protection et le DNS", commandes::retirer_la_protection)
     .ancienne_version(ancienne::restes())
     .avertir_ancienne_version(AVERTISSEMENT_ANCIENNE)
     // Les réglages de l'appli nomment des domaines : le diagnostic ne les recopie pas.

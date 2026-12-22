@@ -20,6 +20,7 @@ sont dans `docs/releases/`.
   `%ProgramData%\AriaShield`.
 - Le DNS de Windows se règle par ses propres API, sans PowerShell, et suit les changements de cartes réseau.
 - La mise à jour attend que la protection soit désactivée.
+- La désinstallation coupe la protection, retire le verrou et rend à Windows son DNS avant de retirer l'appli.
 - Tor Browser : une nouvelle version est cherchée à chaque lancement, et proposée.
 
 ## 0.12.1 (2026-12-15)

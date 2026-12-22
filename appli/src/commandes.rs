@@ -18,6 +18,7 @@ use crate::blocage;
 use crate::profils::{self, conf, saisie};
 use crate::protection::demande::Blocage;
 use crate::reprise::{self, Protection};
+use crate::resolveur::dossier;
 use crate::suivi::{self, Suivi};
 use crate::tor::{self, Tor};
 use crate::verifications::{self, navigateurs};
@@ -385,6 +386,28 @@ pub fn appliquer_verrou(app: AppHandle, etat: State<'_, Etat>) -> Result<(), Str
     demander(&app, protection::REGLER_VERROU, Value::Bool(oui)).map(drop)
 }
 
+/// Ce que la désinstallation dit quand le DNS d'origine n'est pas revenu : la photo part avec le programme, il ne reste
+/// que ce message pour savoir quoi faire.
+fn dns_a_remettre(raison: &str) -> String {
+    format!(
+        "{raison}. Avant de fermer l'appli, réessaie « Désinstaller » ; sinon, remets le DNS de tes cartes réseau sur \
+         « Automatique » dans les paramètres réseau de Windows, sans quoi Internet peut rester coupé"
+    )
+}
+
+/// À la désinstallation, avant que le programme et son dossier `resolveur` ne partent : coupe la protection, retire le
+/// verrou et rend à Windows son DNS, y compris après un arrêt brutal. Un résolveur jamais démarré n'a rien laissé :
+/// Windows ne demande alors aucun accord.
+pub fn retirer_la_protection(app: &AppHandle) -> Result<String, String> {
+    if !dossier::deja_servi() {
+        return Ok("rien à retirer".to_owned());
+    }
+    attendre(app, false);
+    demander(app, protection::ARRETER, Value::Null)
+        .map(|_| "coupée, DNS d'origine en place".to_owned())
+        .map_err(|e| dns_a_remettre(&e))
+}
+
 /// Une ligne « Agir » du menu de l'icône, faite sans ouvrir la fenêtre. Un échec se dit par une notification.
 pub fn geste_du_menu(app: &AppHandle, id: &str) {
     let resultat = match id {
@@ -494,4 +517,16 @@ pub fn mettre_a_jour_tor(app: AppHandle, etat: State<'_, Etat>) -> Result<(), St
 #[tauri::command(async)]
 pub fn lancer_tor(etat: State<'_, Etat>) -> Result<(), String> {
     tor_de(&etat).lancer()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn un_dns_pas_rendu_dit_la_carte_et_quoi_faire() {
+        let texte = dns_a_remettre("le DNS d'origine n'est pas revenu sur : Wi-Fi");
+        assert!(texte.starts_with("le DNS d'origine n'est pas revenu sur : Wi-Fi. "));
+        assert!(texte.contains("« Automatique »") && !texte.contains("  "));
+    }
 }

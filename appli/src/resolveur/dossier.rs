@@ -113,6 +113,16 @@ fn dossier_de_l_appli() -> Result<PathBuf, String> {
         .map_err(|e| format!("le dossier des programmes de Windows est introuvable : {e}"))
 }
 
+/// Le résolveur a-t-il déjà servi ? Sans son dossier, ni photo du DNS ni verrou n'ont pu être posés. Lecture seule, sans
+/// droits : un dossier illisible compte comme présent.
+#[must_use]
+pub fn deja_servi() -> bool {
+    dossier_de_l_appli().is_ok_and(|appli| match appli.join(NOM).symlink_metadata() {
+        Ok(_) => true,
+        Err(e) => e.kind() != std::io::ErrorKind::NotFound,
+    })
+}
+
 /// Le dossier du résolveur, prêt à l'emploi.
 ///
 /// # Errors

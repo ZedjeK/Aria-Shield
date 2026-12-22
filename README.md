@@ -140,8 +140,8 @@ l'appli le laisse alors en place et te dit pourquoi.
 
 ## Désinstaller
 
-Dans les Paramètres, panneau « Installation », bouton « Désinstaller ». Coupe d'abord la protection et le verrou.
-L'appli retire son dossier de `%ProgramFiles%`, résolveur compris, son démarrage avec Windows et son raccourci. Tes
+Dans les Paramètres, panneau « Installation », bouton « Désinstaller ». L'appli coupe d'abord la protection et le
+verrou, et rend à Windows son DNS ; si une carte réseau le refuse, le bilan le dit et explique quoi faire. Elle retire son dossier de `%ProgramFiles%`, résolveur compris, son démarrage avec Windows et son raccourci. Tes
 données restent dans `%USERPROFILE%\.Aria-Shield` : supprime-le pour tout effacer.
 
 ## Mises à jour
