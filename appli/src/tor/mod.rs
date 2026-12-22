@@ -95,6 +95,17 @@ pub fn plus_recente(a: &str, b: &str) -> bool {
     a > b
 }
 
+/// Refuse `posee` si elle est plus ancienne que `attendue`. Une signature dit qui a fait l'installeur, pas s'il est à
+/// jour : une ancienne version authentique, avec ses failles connues, passerait sans ce contrôle.
+fn sans_retour_en_arriere(posee: &str, attendue: &str) -> Result<(), String> {
+    if plus_recente(attendue, posee) {
+        return Err(format!(
+            "Tor Browser {posee} est plus ancien que la version {attendue} attendue : rien n'est remplacé"
+        ));
+    }
+    Ok(())
+}
+
 /// La parution Windows annoncée par l'index du Tor Project.
 ///
 /// # Errors
@@ -239,8 +250,8 @@ impl Tor {
     }
 
     /// Installe `installeur` à la place de ce qui est là, en gardant le profil. L'ancien ne disparaît qu'une fois le
-    /// nouveau en place.
-    fn poser(&self, installeur: &Path, signature: &[u8]) -> Result<(), String> {
+    /// nouveau en place. `attendue` : la version que l'installeur doit au moins contenir.
+    fn poser(&self, installeur: &Path, signature: &[u8], attendue: &str) -> Result<(), String> {
         if en_marche(&self.dossier) {
             return Err("ferme Tor Browser, puis recommence".to_owned());
         }
@@ -255,6 +266,10 @@ impl Tor {
         let controle = verifie(installeur, signature)?;
         Self::executer(installeur, &neuf)?;
         drop(controle);
+        if let Err(e) = sans_retour_en_arriere(&version_installee(&neuf).unwrap_or_default(), attendue) {
+            let _ = fs::remove_dir_all(&neuf);
+            return Err(e);
+        }
         if !self.dossier.exists() {
             return fs::rename(&neuf, &self.dossier).map_err(echec);
         }
@@ -278,19 +293,26 @@ impl Tor {
     /// Installe la version livrée avec l'appli, posée à côté de l'exe dans `programme`.
     ///
     /// # Errors
-    /// L'installeur manque ou sa signature est refusée, ou l'installation échoue.
+    /// Une version plus récente est là, l'installeur manque ou sa signature est refusée, ou l'installation échoue.
     pub fn installer_livree(&self, programme: &Path) -> Result<(), String> {
+        if let Some(installee) = version_installee(&self.dossier) {
+            sans_retour_en_arriere(VERSION_LIVREE, &installee)?;
+        }
         let installeur = programme.join(INSTALLEUR);
         let signature = fs::read(programme.join(format!("{INSTALLEUR}.asc")))
             .map_err(|e| format!("la signature de l'installeur manque : réinstalle l'appli ({e})"))?;
-        self.poser(&installeur, &signature)
+        self.poser(&installeur, &signature, VERSION_LIVREE)
     }
 
     /// Télécharge `parution` dans `cache`, la vérifie, puis l'installe.
     ///
     /// # Errors
-    /// Téléchargement, signature ou installation refusés : la version d'avant reste.
+    /// Parution pas plus récente, téléchargement, signature ou installation refusés : la version d'avant reste.
     pub fn mettre_a_jour(&self, parution: &Parution, cache: &Path) -> Result<(), String> {
+        let actuelle = version_installee(&self.dossier).unwrap_or_else(|| VERSION_LIVREE.to_owned());
+        if !plus_recente(&parution.version, &actuelle) {
+            return Err(format!("Tor Browser {actuelle} est déjà à jour"));
+        }
         let echec = |e: std::io::Error| format!("téléchargement impossible : {e}");
         fs::create_dir_all(cache).map_err(echec)?;
         let installeur = cache.join(INSTALLEUR);
@@ -304,7 +326,7 @@ impl Tor {
         )?;
         fichier.sync_all().map_err(echec)?;
         drop(fichier);
-        let pose = self.poser(&installeur, &signature);
+        let pose = self.poser(&installeur, &signature, &parution.version);
         let _ = fs::remove_file(&installeur);
         pose
     }
@@ -445,6 +467,36 @@ mod tests {
         let refus = tor.installer_livree(&programme).unwrap_err();
         assert!(refus.contains("refusé"), "{refus}");
         assert!(!temp.path().join("TorBrowser").exists());
+    }
+
+    #[test]
+    fn une_version_plus_ancienne_ne_remplace_jamais_la_presente() {
+        assert!(sans_retour_en_arriere("15.0.24", "15.0.25").is_err());
+        assert!(sans_retour_en_arriere("", "15.0.25").is_err());
+        assert!(sans_retour_en_arriere("15.0.25", "15.0.25").is_ok());
+        assert!(sans_retour_en_arriere("15.0.26", "15.0.25").is_ok());
+
+        let temp = tempfile::tempdir().unwrap();
+        let navigateur = temp.path().join("TorBrowser").join("Browser");
+        fs::create_dir_all(&navigateur).unwrap();
+        fs::write(navigateur.join("tbb_version.json"), r#"{"version":"99.0.2"}"#).unwrap();
+        let tor = Tor::new(temp.path());
+        let cache = temp.path().join("cache");
+        for version in ["99.0.1", "99.0.2"] {
+            let parution = Parution {
+                version: version.to_owned(),
+                installeur: "https://dist.torproject.org/x.exe".to_owned(),
+                signature: "https://dist.torproject.org/x.asc".to_owned(),
+            };
+            let refus = tor.mettre_a_jour(&parution, &cache).unwrap_err();
+            assert!(refus.contains("déjà à jour"), "{refus}");
+        }
+        assert!(!cache.exists(), "le refus vient avant tout téléchargement");
+        assert!(
+            tor.installer_livree(temp.path())
+                .unwrap_err()
+                .contains("plus ancien")
+        );
     }
 
     /// Une installation factice avec un profil factice : de faux octets, jamais de vraies données de navigation.
