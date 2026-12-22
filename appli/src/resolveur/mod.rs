@@ -338,12 +338,33 @@ impl Moteur {
 impl Drop for Moteur {
     fn drop(&mut self) {
         self.tuer();
+        // Il nomme les sites bloqués : rien n'en reste une fois le résolveur arrêté.
+        let _ = fs::remove_file(self.dossier.join("unbound.log"));
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn le_journal_des_sites_bloques_part_avec_le_moteur() {
+        let temp = tempfile::tempdir().unwrap();
+        let journal = temp.path().join("unbound.log");
+        fs::write(&journal, "suivi.exemple.fr. always_null").unwrap();
+        let enfant = std::process::Command::new("cmd.exe")
+            .args(["/c", "exit"])
+            .spawn()
+            .unwrap();
+        drop(Moteur {
+            enfant,
+            dossier: temp.path().to_path_buf(),
+            inclus: None,
+            ipv6: false,
+            relances: Vec::new(),
+        });
+        assert!(!journal.exists());
+    }
 
     #[test]
     fn la_configuration_reste_locale_et_sans_redirection() {

@@ -127,8 +127,8 @@ Dans `%USERPROFILE%\.Aria-Shield` :
 Ailleurs :
 
 - `%ProgramFiles%\Aria-Shield` : l'appli, Unbound et le pilote WireGuard ;
-- `%ProgramFiles%\Aria-Shield\resolveur`, réservé aux administrateurs : configuration, clé racine et journal
-  d'Unbound, liste de blocage, photo de ton DNS d'origine.
+- `%ProgramFiles%\Aria-Shield\resolveur`, réservé aux administrateurs : configuration et clé racine d'Unbound,
+  liste de blocage, photo de ton DNS d'origine, et le journal d'Unbound (les sites bloqués), effacé à l'arrêt.
 
 La 0.12 rangeait ces fichiers dans `%ProgramData%\AriaShield`. Le bouton « Retirer la 0.12 » retire ce dossier,
 sauf si ses droits sont ouverts à tous les utilisateurs ou s'il garde une photo d'un DNS qui n'a pas été rendu :

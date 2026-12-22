@@ -18,6 +18,7 @@ sont dans `docs/releases/`.
   `%ProgramFiles%\Aria-Shield\resolveur` : un `C:\ProgramData` ouvert à tous les utilisateurs ne bloque plus le
   résolveur, et la désinstallation retire aussi ce dossier. « Retirer la 0.12 » range l'ancien dossier
   `%ProgramData%\AriaShield`.
+- Le journal d'Unbound, qui nomme les sites bloqués, est effacé quand le résolveur s'arrête.
 - Le DNS de Windows se règle par ses propres API, sans PowerShell, et suit les changements de cartes réseau.
 - La mise à jour attend que la protection soit désactivée.
 - La désinstallation coupe la protection, retire le verrou et rend à Windows son DNS avant de retirer l'appli.
