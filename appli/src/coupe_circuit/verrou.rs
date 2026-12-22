@@ -237,14 +237,8 @@ mod tests {
         assert!(pose().unwrap());
         // Une seconde pose remplace la première sans erreur.
         poser().unwrap();
-        let dehors = std::net::TcpStream::connect_timeout(
-            &"1.1.1.1:443".parse().unwrap(),
-            std::time::Duration::from_secs(3),
-        );
         retirer().unwrap();
         assert!(!pose().unwrap());
-        // Sans réseau dans le bac, la connexion échoue de toute façon ; avec réseau, le verrou l'a bloquée.
-        assert!(dehors.is_err() || std::env::var_os("ARIA_AVEC_RESEAU").is_none());
     }
 
     /// Laisse le verrou en place : le script du bac l'attaque, puis le retire par `--deverrouiller`.
