@@ -18,7 +18,8 @@
 2. Décompresse d'abord le zip en entier (clic droit, « Extraire tout ») : lancé depuis l'aperçu du zip dans
    l'Explorateur, l'exe ne s'installe pas et te demande de décompresser d'abord.
 3. Lance `Aria-Shield.exe` depuis le dossier obtenu, et choisis « Installer » : l'appli se range dans
-   `%USERPROFILE%\.Aria-Shield\programme` et se relance de là. « Annuler » la ferme sans rien installer.
+   `%ProgramFiles%\Aria-Shield`, avec l'accord de Windows, et se relance de là. « Annuler » la ferme sans rien
+   installer.
 4. Si Windows affiche « Windows a protégé votre ordinateur » (exe pas encore signé), clique sur « Informations
    complémentaires », puis sur « Exécuter quand même ».
 

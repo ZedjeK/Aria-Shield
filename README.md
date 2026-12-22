@@ -170,9 +170,9 @@ Signature du code : voir [docs/POLITIQUE-SIGNATURE.md](docs/POLITIQUE-SIGNATURE.
 - Le mode Fantôme rend anonyme ce que tu fais dans Tor Browser, pas le reste du PC.
 - Le blocage agit sur les noms de domaine : les pubs servies par le site lui-même passent, et un navigateur dont le
   « DNS sécurisé » est activé contourne Aria (la page Tests le signale).
-- Le kill switch ne voit pas les machines virtuelles. Tant que le tunnel est ouvert, WSL 2, Hyper-V, Docker et Windows
-  Sandbox y passent comme le reste ; s'il tombe, leur trafic peut sortir sans lui, car Windows ne le montre pas à son
-  pare-feu. Arrête-les avant une activité sensible.
+- Le kill switch ne couvre pas les machines virtuelles (WSL 2, Hyper-V, Docker, Windows Sandbox). Windows ne montre pas
+  leur trafic au pare-feu : il peut sortir hors du tunnel, surtout quand celui-ci tombe. Arrête-les avant une activité
+  sensible.
 - La liste OISD n'est pas signée : c'est pour cela qu'Aria la filtre et la limite.
 - Le verrou au démarrage n'a pas été essayé sur beaucoup de machines. Garde la commande `--deverrouiller` sous la
   main la première fois.
