@@ -141,6 +141,10 @@ verrou, et rend à Windows son DNS ; si une carte réseau le refuse, le bilan le
 son dossier de `%ProgramFiles%`, résolveur compris, son démarrage avec Windows et son raccourci. Tes données restent
 dans `%USERPROFILE%\.Aria-Shield`, sauf si tu coches « Supprimer aussi mes données ».
 
+Les règles de pare-feu que Windows a notées quand tu as répondu à sa demande d'accès réseau (« Aria Shield »,
+« Unbound DNS Server ») restent. Elles ne visent que ces deux programmes : tu peux les supprimer dans le « Pare-feu
+Windows Defender avec fonctions avancées de sécurité », « Règles de trafic entrant ».
+
 ## Mises à jour
 
 Au lancement, l'appli regarde s'il existe une nouvelle version : une requête vers la page des versions de ce dépôt,
