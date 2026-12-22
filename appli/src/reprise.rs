@@ -159,15 +159,14 @@ fn convertir(texte: &str) -> Result<Option<Conversion>, &'static str> {
             );
         }
     }
-    if let Some(v) = c.champ(objet, "verrou-demarrage", "verrou au démarrage", Value::as_bool) {
-        c.appli.verrou_demarrage = v;
-        if v {
-            c.non_repris.push(
-                "verrou au démarrage : cette version ne sait pas encore le gérer. S'il coupe Internet, retire-le \
-                 avec la 0.12 (Aria-Shield.exe --deverrouiller)"
-                    .to_owned(),
-            );
-        }
+    // Le verrou ne se reprend pas : « Démarrer avec Windows » est à cocher de nouveau, et sans lui le PC redémarrerait
+    // sans Internet ni Aria pour le rouvrir.
+    if objet.get("verrou-demarrage").and_then(Value::as_bool) == Some(true) {
+        c.non_repris.push(
+            "verrou au démarrage : à cocher de nouveau dans les Paramètres, après « Démarrer avec Windows ». Si celui \
+             de la 0.12 coupe Internet, lance Aria-Shield.exe --deverrouiller"
+                .to_owned(),
+        );
     }
 
     if let Some(fond) = objet.get("fond").and_then(Value::as_object) {
@@ -241,10 +240,9 @@ fn reprendre_avec(copie: &Path, dossier: &Dossier, bilan: &mut Bilan, demarrait_
         reprise_profils::dechiffrer,
     );
     if copie.join("TorBrowser").is_dir() {
-        bilan.non_repris.push(
-            "Tor Browser : gardé à sa place, il sera repris avec le mode Fantôme (version à venir)"
-                .to_owned(),
-        );
+        bilan
+            .repris
+            .push("Tor Browser, à sa place, avec son profil".to_owned());
     }
     if demarrait_avec_windows {
         bilan
@@ -329,7 +327,7 @@ mod tests {
     }
 
     #[test]
-    fn les_douze_reglages_de_la_0_12_sont_repris() {
+    fn les_reglages_de_la_0_12_sont_repris_sauf_le_verrou() {
         let c = converti(COMPLET);
         assert!(!c.socle.notifications);
         assert!(!c.socle.chercher_mises_a_jour);
@@ -343,12 +341,13 @@ mod tests {
                 blocage_pubs: true,
                 liste_blocage: Liste::Grande,
                 exceptions: vec!["exemple.fr".to_owned(), "sous.domaine.org".to_owned()],
-                verrou_demarrage: true,
+                verrou_demarrage: false,
             }
         );
+        assert!(c.non_repris.iter().any(|l| l.starts_with("verrou au démarrage")));
         // 12 paquets donnent 5 éléments ; 30 dépassent le maximum du socle.
         assert_eq!((c.socle.fond.minimum, c.socle.fond.maximum), (5, 12));
-        assert_eq!(c.repris.len(), 12);
+        assert_eq!(c.repris.len(), 11);
     }
 
     #[test]
@@ -408,6 +407,7 @@ mod tests {
         let copie = temp.0.join("copie");
         std::fs::write(copie.join("reglages.json"), COMPLET).unwrap();
         std::fs::write(copie.join("vpn-profiles.bin"), b"chiffre").unwrap();
+        std::fs::create_dir(copie.join("TorBrowser")).unwrap();
         let dossier = Dossier::a(&temp.0);
         let mut bilan = Bilan::default();
 
@@ -419,6 +419,8 @@ mod tests {
         assert_eq!(ecrit["notifications"], false);
         assert_eq!(ecrit["appli"]["derniere"], "discret");
         assert_eq!(ecrit["appli"]["listeBlocage"], "grande");
+        assert_eq!(ecrit["appli"]["verrouDemarrage"], false);
+        assert!(bilan.repris.iter().any(|l| l.starts_with("Tor Browser")));
         assert!(bilan.non_repris.iter().any(|l| l.starts_with("profils VPN")));
         assert!(
             bilan
@@ -431,6 +433,15 @@ mod tests {
             std::fs::read_to_string(copie.join("reglages.json")).unwrap(),
             COMPLET
         );
+    }
+
+    #[test]
+    fn des_reglages_abimes_se_refusent_ou_se_lisent_sans_paniquer() {
+        crate::alea::abimer(COMPLET.as_bytes(), 5_000, |abime| {
+            if let Ok(Some(c)) = convertir(&String::from_utf8_lossy(abime)) {
+                assert!(c.appli.exceptions.iter().all(|e| blocage::domaine(e).is_some()));
+            }
+        });
     }
 
     #[test]

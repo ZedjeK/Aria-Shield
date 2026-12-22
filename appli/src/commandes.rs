@@ -207,6 +207,12 @@ fn profil_demande(etat: &Etat, id: Option<&str>) -> Result<Value, String> {
     en_json(profils::pour_le_tunnel(&etat.dossier, &coffre(etat), id)?)
 }
 
+/// Le verrou est-il à poser ? Seulement si l'appli revient d'elle-même au démarrage et remonte la protection : sinon le
+/// PC redémarrerait sans Internet, avec personne pour le rouvrir.
+fn verrou_a_poser(lus: &reprise::ReglagesShield, demarre_avec_windows: bool) -> bool {
+    lus.verrou_demarrage && lus.reprise && demarre_avec_windows
+}
+
 /// Démarre le résolveur, bascule le DNS, ouvre le tunnel du profil actif et pose le kill switch.
 #[tauri::command(async)]
 pub fn proteger(app: AppHandle) -> Result<(), String> {
@@ -214,7 +220,7 @@ pub fn proteger(app: AppHandle) -> Result<(), String> {
     let demande = json!({
         "profil": profil_demande(&etat, None)?,
         "blocage": en_json(blocage_voulu(&etat))?,
-        "verrou": reprise::lire(&etat.dossier).verrou_demarrage,
+        "verrou": verrou_a_poser(&reprise::lire(&etat.dossier), aria_coeur::demarrage::windows::est_inscrit()),
     });
     demander(&app, protection::ACTIVER, demande)?;
     attendre(&app, true);
@@ -382,7 +388,10 @@ pub fn enregistrer_verrou(etat: State<'_, Etat>, oui: bool) -> Result<reprise::R
 /// Pose ou retire le verrou selon le réglage enregistré.
 #[tauri::command(async)]
 pub fn appliquer_verrou(app: AppHandle, etat: State<'_, Etat>) -> Result<(), String> {
-    let oui = reprise::lire(&etat.dossier).verrou_demarrage;
+    let oui = verrou_a_poser(
+        &reprise::lire(&etat.dossier),
+        aria_coeur::demarrage::windows::est_inscrit(),
+    );
     demander(&app, protection::REGLER_VERROU, Value::Bool(oui)).map(drop)
 }
 
@@ -522,6 +531,22 @@ pub fn lancer_tor(etat: State<'_, Etat>) -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn le_verrou_demande_que_l_appli_revienne_au_demarrage() {
+        let lus = reprise::ReglagesShield {
+            verrou_demarrage: true,
+            ..Default::default()
+        };
+        assert!(verrou_a_poser(&lus, true));
+        assert!(!verrou_a_poser(&lus, false));
+        let sans_reprise = reprise::ReglagesShield {
+            reprise: false,
+            ..lus
+        };
+        assert!(!verrou_a_poser(&sans_reprise, true));
+        assert!(!verrou_a_poser(&reprise::ReglagesShield::default(), true));
+    }
 
     #[test]
     fn un_dns_pas_rendu_dit_la_carte_et_quoi_faire() {

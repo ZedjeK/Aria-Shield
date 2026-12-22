@@ -475,6 +475,24 @@ mod tests {
         assert!(verifier(CLE, primaire(), &[0xC2, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF], DONNEES).is_err());
     }
 
+    #[test]
+    fn des_signatures_et_des_cles_abimees_ne_font_rien_paniquer() {
+        let signature = sans_armure(SIGNATURE).unwrap();
+        let mut refus = 0;
+        crate::alea::abimer(&signature, 3_000, |abimee| {
+            refus += u32::from(verifier(CLE, primaire(), abimee, DONNEES).is_err());
+        });
+        assert!(refus > 2_000, "{refus} refus seulement");
+        crate::alea::abimer(&sans_armure(CLE).unwrap(), 3_000, |abimee| {
+            let _ = verifier(abimee, primaire(), SIGNATURE, DONNEES);
+        });
+        crate::alea::abimer(DONNEES, 500, |abimees| {
+            if abimees != DONNEES {
+                assert!(verifier(CLE, primaire(), SIGNATURE, abimees).is_err());
+            }
+        });
+    }
+
     /// L'installeur de Tor Browser, quand il est là : `ARIA_TOR` désigne son dossier.
     #[test]
     #[ignore = "demande l'installeur de Tor Browser (ARIA_TOR)"]

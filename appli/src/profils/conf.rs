@@ -196,6 +196,15 @@ mod essais {
     }
 
     #[test]
+    fn un_fichier_abime_se_refuse_ou_se_lit_sans_paniquer() {
+        crate::alea::abimer(fichier().as_bytes(), 5_000, |abime| {
+            if let Ok((saisie, _)) = lire(&String::from_utf8_lossy(abime), "a") {
+                let _ = saisie.valider(None, None);
+            }
+        });
+    }
+
+    #[test]
     fn le_nom_vient_du_fichier() {
         assert_eq!(nom_du_fichier(Path::new(r"C:\x\wg_NL-12.conf")), "wg NL-12");
         let long = format!("{}.conf", "a".repeat(60));

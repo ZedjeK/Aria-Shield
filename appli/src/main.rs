@@ -5,6 +5,8 @@
 // Pas de console derrière la fenêtre, sauf en débogage.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+#[cfg(test)]
+mod alea;
 mod ancienne;
 mod bascule;
 mod blocage;
