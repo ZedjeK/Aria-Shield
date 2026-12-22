@@ -246,4 +246,13 @@ mod tests {
         // Sans réseau dans le bac, la connexion échoue de toute façon ; avec réseau, le verrou l'a bloquée.
         assert!(dehors.is_err() || std::env::var_os("ARIA_AVEC_RESEAU").is_none());
     }
+
+    /// Laisse le verrou en place : le script du bac l'attaque, puis le retire par `--deverrouiller`.
+    #[test]
+    #[ignore = "coupe le réseau : à jouer dans Windows Sandbox"]
+    fn pose_le_verrou_et_le_laisse() {
+        assert_eq!(std::env::var("USERNAME").as_deref(), Ok("WDAGUtilityAccount"));
+        poser().unwrap();
+        assert!(pose().unwrap());
+    }
 }

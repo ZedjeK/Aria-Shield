@@ -124,3 +124,28 @@ fn la_protection_s_ouvre_bascule_revient_et_se_retire() {
     drop((premier, second));
     assert_eq!(cartes_presentes(), "0");
 }
+
+/// Tient deux serveurs locaux jusqu'à ce qu'on tue le processus : le script du bac s'y connecte avec l'exe livrable.
+#[test]
+#[ignore = "crée des cartes réseau : à jouer dans Windows Sandbox"]
+fn tient_deux_serveurs_locaux() {
+    assert_eq!(std::env::var("USERNAME").as_deref(), Ok("WDAGUtilityAccount"));
+    let dll = PathBuf::from(std::env::var_os("ARIA_PILOTE").unwrap());
+    let pilote = PILOTE.get_or_init(|| Pilote::charger(&dll).unwrap());
+    let _premier = serveur(
+        pilote,
+        "Essai-B",
+        0x6f1c_2f4a_0000_4000_8000_0000_0000_000b,
+        51821,
+    );
+    let _second = serveur(
+        pilote,
+        "Essai-C",
+        0x6f1c_2f4a_0000_4000_8000_0000_0000_000c,
+        51822,
+    );
+    std::fs::write(std::env::var_os("ARIA_PRET").unwrap(), b"pret").unwrap();
+    loop {
+        std::thread::sleep(Duration::from_secs(60));
+    }
+}
