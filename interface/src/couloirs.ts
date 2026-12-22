@@ -232,7 +232,8 @@ function dessiner(
       cx.lineTo(b, Math.max(0, hauteur - (b - x)));
       cx.stroke();
     }
-    etiquette('QUARANTAINE', (x1 + x2) / 2, 22, 'rgba(255,209,102,.75)');
+    // En bas, à la hauteur des deux autres : en haut, elle passait sur les pastilles de la barre de titre.
+    etiquette('QUARANTAINE', (x1 + x2) / 2, hauteur - 14, 'rgba(255,209,102,.75)');
     cx.restore();
   }
 
