@@ -72,7 +72,11 @@ est dans [ESSAIS-RESEAU.md](ESSAIS-RESEAU.md).
 - [x] (bac) Depuis une 0.12.1 installée : réglages, exceptions et profils repris, copie identique à l'original ; sa tâche, sa
   copie et son dossier système retirés sur demande.
 - [x] (bac) Retour à la 0.12.1 : 1.0.0 désinstallée, copie remise en place, réglages et profils retrouvés.
-- [ ] (bac) Depuis une 0.12.1 dont le verrou est posé : « Retirer la 0.12 » refuse et dit quoi faire.
+- [x] (bac) Depuis une 0.12.1 dont le verrou est posé : « Retirer la 0.12 » refuse et dit quoi faire ; une fois le verrou
+  levé par `--deverrouiller`, ses restes partent.
+- [x] (bac) Depuis une 0.12.1 arrêtée net, DNS fixe : son dossier système reste tant que le DNS n'est pas rendu, « Remettre
+  mon DNS » le rend, puis le dossier part.
+- [x] (bac) Tor Browser de la 0.12.1 : laissé à sa place par la reprise, puis mis à jour par l'appli, profil gardé.
 - [ ] (toi) Avec ta configuration VPN : activer, aucune fuite IPv4 ni IPv6, changer de serveur, désactiver.
 - [ ] (toi) Verrou posé, redémarrage : rien ne sort avant la reprise, puis la protection remonte.
 - [ ] (toi) Sur un compte sans droits administrateur : l'interface tourne sans droits, chaque action demande l'accord.
