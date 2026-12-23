@@ -1,30 +1,22 @@
-﻿<#
-.SYNOPSIS
-Affiche la version d'Aria Shield sur sa dernière ligne, sans « v » (0.12.0).
-
-.DESCRIPTION
-La version vit dans src\build\windows\info.json (ProductVersion). Le script vérifie qu'elle a la forme X.Y.Z et
-qu'elle est la même dans src\main.go (const Version) et src\build\config.yml : une version qui diffère d'un
-fichier à l'autre arrête le script. Le tag d'une release est « v » suivi de ce numéro.
-#>
-[CmdletBinding()]
-param()
-
+﻿# Affiche la version sur sa dernière ligne, sans le « v ». Elle vit dans [workspace.package] de Cargo.toml, et nulle
+# part ailleurs. Forme : X.Y.Z, ou X.Y.Z-essai.N pour une version d'essai (préversion, décision 0014).
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
-$racine = Split-Path -Parent $PSScriptRoot
-
-$info = Get-Content -LiteralPath (Join-Path $racine 'src\build\windows\info.json') -Raw -Encoding UTF8 | ConvertFrom-Json
-$version = "$($info.info.'0000'.ProductVersion)".Trim()
-if ($version -notmatch '\A\d+\.\d+\.\d+\z') { throw "ProductVersion « $version » n'a pas la forme X.Y.Z (src\build\windows\info.json)." }
-
-$main = Get-Content -LiteralPath (Join-Path $racine 'src\main.go') -Raw -Encoding UTF8
-if ($main -notmatch 'const Version = "([^"]+)"') { throw "const Version introuvable dans src\main.go." }
-if ($Matches[1] -ne $version) { throw "src\main.go annonce $($Matches[1]), info.json annonce $version." }
-
-$config = Get-Content -LiteralPath (Join-Path $racine 'src\build\config.yml') -Raw -Encoding UTF8
-if ($config -notmatch '(?m)^\s*version:\s*"([^"]+)"') { throw "version introuvable dans src\build\config.yml." }
-if ($Matches[1] -ne $version) { throw "src\build\config.yml annonce $($Matches[1]), info.json annonce $version." }
-
-Write-Output $version
+$cargo = Join-Path (Split-Path -Parent $PSScriptRoot) 'Cargo.toml'
+$dansLaSection = $false
+$version = $null
+foreach ($ligne in Get-Content -LiteralPath $cargo -Encoding UTF8) {
+    if ($ligne -match '^\s*\[([^\]]+)\]\s*$') {
+        $dansLaSection = ($Matches[1].Trim() -eq 'workspace.package')
+        continue
+    }
+    if ($dansLaSection -and $ligne -match '^\s*version\s*=\s*"([^"]*)"') {
+        $version = $Matches[1]
+        break
+    }
+}
+if (-not $version -or $version -notmatch '^\d+\.\d+\.\d+(-essai\.[1-9]\d*)?$') {
+    throw "Version introuvable ou mal formée dans [workspace.package] de Cargo.toml (attendu : X.Y.Z, ou X.Y.Z-essai.N)."
+}
+$version

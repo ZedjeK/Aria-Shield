@@ -1,0 +1,54 @@
+/* Les formes communes aux pages d'Aria Shield, avec les couleurs du thème du socle. */
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.rangee {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--ligne);
+}
+
+.rangee:last-of-type {
+  border-bottom: none;
+}
+
+.rangee > .quoi {
+  flex: 1;
+  min-width: 12em;
+}
+
+.quoi small {
+  display: block;
+  color: var(--texte-2);
+}
+
+.deux {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+  gap: 16px;
+  align-items: start;
+}
+
+.case {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 4px 0;
+}
+
+.case input[type='text'] {
+  flex: 1;
+  min-width: 0;
+}
+
+.aide {
+  color: var(--texte-2);
+}

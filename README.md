@@ -1,208 +1,267 @@
 <p align="center">
-  <img src="docs/logo.png" width="160" alt="Logo d'Aria Shield : un A néon glitché avec un œil orange">
+  <img src="docs/logo.png" width="160"
+    alt="Logo d'Aria Shield : le A néon de la famille Aria dans sa cartouche, avec un bouclier orange mi-parti">
 </p>
 
 <h1 align="center">Aria Shield</h1>
 
 <p align="center">
-  Un logiciel Windows portable pour naviguer discrètement, en un clic :<br>
-  résolveur DNS à toi, VPN avec kill switch, et Tor Browser.<br>
-  Rien à installer : tout tient dans un seul exe.
+  <strong>Naviguer discrètement en un clic : un résolveur DNS à toi, un VPN avec kill switch et Tor Browser, dans une
+  seule appli.</strong>
 </p>
 
 <p align="center">
-  <a href="../../releases/latest"><b>Télécharger la dernière version</b></a> ·
-  Windows 10/11 x64 · licence MIT ·
-  <a href="https://github.com/ZedjeK/Aria-Shield/actions/workflows/build.yml"><img src="https://github.com/ZedjeK/Aria-Shield/actions/workflows/build.yml/badge.svg" alt="État de la compilation" align="top"></a>
+  <a href="https://github.com/ZedjeK/Aria-Shield/releases/latest">
+    <img src="https://img.shields.io/github/v/release/ZedjeK/Aria-Shield?label=version&color=f28c28" alt="Dernière version">
+  </a>
+  <img src="https://img.shields.io/badge/Windows-10%20%7C%2011%20x64-0078d4" alt="Windows 10 ou 11, 64 bits">
+  <img src="https://img.shields.io/badge/t%C3%A9l%C3%A9m%C3%A9trie-aucune-2ea44f" alt="Aucune télémétrie">
+  <a href="LICENSE">
+    <img src="https://img.shields.io/github/license/ZedjeK/Aria-Shield?label=licence&color=5b7cfa" alt="Licence MIT">
+  </a>
 </p>
 
 <p align="center">
-  <img src="docs/capture-accueil.png" width="49%" alt="Accueil d'Aria Shield : protection active, moteurs en marche, aucune fuite">
-  <img src="docs/capture-vpn.png" width="49%" alt="Page VPN : trois profils WireGuard, bascule entre serveurs, état du tunnel">
+  <a href="https://github.com/ZedjeK/Aria-Shield/releases/latest"><strong>Télécharger la dernière version</strong></a>
+  · <a href="#installation">Installation</a>
+  · <a href="#limites-à-connaître">Limites à connaître</a>
 </p>
-<p align="center"><sub>Captures avec des données fictives (adresses de documentation 203.0.113.x).</sub></p>
 
-## Pourquoi
-
-Ton FAI voit chaque site que tu visites (par le DNS), peut en bloquer certains, et les sites voient ton adresse IP. Les outils pour y remédier existent, mais il faut les installer, les configurer, et ne pas oublier de tout remettre en place. Aria Shield les réunit dans un seul exe portable, les active en un clic, vérifie qu'ils fonctionnent vraiment, et laisse Windows exactement comme avant quand tu la quittes.
+<p align="center">
+  <img src="docs/capture.png" width="900"
+    alt="Aria Shield, Accueil en mode Discret : tunnel ouvert, kill switch armé (données de démonstration)">
+</p>
 
 ## Ce qu'il fait
 
-| Mode | Ce qui est protégé | Comment |
-| --- | --- | --- |
-| **Résolveur DNS** | Tes requêtes DNS : plus de DNS du FAI, plus de blocage DNS, DNSSEC validé | Unbound tourne depuis Aria en récursion complète, sans aucun DNS tiers |
-| **Discret** | Tout le trafic du PC : ton IP est cachée aux sites, ton FAI ne voit plus rien | Tunnel WireGuard vers ton fournisseur VPN + kill switch qui bloque tout ce qui sort hors du tunnel |
-| **Fantôme** | La navigation dans Tor Browser : anonymat fort | Tor Browser intégré, vérifié et tenu à jour par Aria. Combiné au mode Discret, ton FAI ne voit même pas que tu utilises Tor |
+Aria Shield réunit sur ton PC un résolveur DNS à toi et un VPN WireGuard avec kill switch, les active en un clic,
+vérifie qu'ils tiennent, et laisse Windows comme avant quand tu les coupes.
 
-**Plusieurs profils VPN** (jusqu'à 20) : importe le fichier `.conf` de ton fournisseur en un clic et change de pays avec « basculer », sans couper la protection.
+- **Ton DNS chez toi** : Unbound résout en récursion complète, avec DNSSEC, sans aucun DNS tiers.
+- **Tout le trafic dans le tunnel** : avec la configuration de ton fournisseur VPN, et un kill switch qui bloque tout
+  ce qui voudrait sortir à côté.
+- **Plusieurs profils** (20 au plus) : importe les fichiers `.conf`, teste un serveur, change de pays sans couper la
+  protection.
+- **Mode Fantôme** : Tor Browser installé, vérifié par sa signature et lancé sans droits, avec une recherche de
+  nouvelle version à chaque lancement.
+- **Pubs et traceurs bloqués** (en option) : une liste [OISD](https://oisd.nl), petite ou grande, pour tout Windows ;
+  tes exceptions, une pause de 10 minutes et un compteur.
+- **Des tests qui prouvent** : passage de Windows par le résolveur, DNSSEC, fuite d'IP en IPv4 et IPv6, navigateurs
+  dont le « DNS sécurisé » contourne Aria.
 
-**Blocage des pubs et des traceurs** (en option, page Résolveur DNS) : le résolveur répond `0.0.0.0` pour les domaines de la liste [OISD](https://oisd.nl) choisie (« small », environ 60 000 domaines, ou « big », environ 225 000, qui bloque plus large et casse plus de sites), pour tout Windows et pas seulement le navigateur. Aria télécharge la liste, n'en garde que des noms de domaine valides et écrit elle-même les règles : une liste piégée ne peut rien rediriger, seulement bloquer. Un compteur indique combien de requêtes ont été bloquées et par quels domaines de la liste. Un site ne marche plus ? Suspends le blocage dix minutes (il reprend tout seul), ou débloque le domaine fautif depuis ce classement.
+Il ne fait pas, par choix : ni fournisseur VPN fourni, ni autre protocole que WireGuard, ni DNS tiers, ni télémétrie.
 
-**Versions** : Aria signale quand une version plus récente est publiée (une requête à GitHub quelques minutes après le lancement, désactivable dans les réglages ; rien n'est téléchargé ni installé). Et si tu lances un exe d'une autre version pendant qu'Aria tourne, elle te le dit au lieu de rouvrir l'ancienne fenêtre.
+## Avant de commencer
 
-**Fond animé** : la zone principale montre un double sas en flux continu. Les points cyan, bleus et blancs sont tes connexions et traversent. Les rouges sont ce qu'Aria arrête : le résolveur en stoppe une partie, les autres ralentissent dans la zone de quarantaine et s'arrêtent au kill switch. Il suit l'état de ta protection (deux sas, résolveur seul, aucun sas). Dans « réglages », tu peux le couper, choisir sa vitesse et le nombre de points ; il se met en pause quand la fenêtre est cachée et ne bouge plus si Windows demande moins d'animations.
-
-**Toujours active si tu le veux** : fermer la fenêtre range Aria dans la zone de notification, sans rien couper. Son icône dit où tu en es (délavée : rien ne protège ; pleine : DNS ; pastille cyan : mode Discret ; pastille orange : fuite à regarder ; pastille bleue : nouvelle version publiée), et son menu permet d'activer ou couper le DNS, le mode Discret, de changer de serveur, de suspendre le blocage des pubs, d'aller directement à une page, de régler « Démarrer avec Windows » et de quitter, sans ouvrir la fenêtre. Dans « réglages », active « Démarrer avec Windows » : Aria se lance à l'ouverture de ta session, sans fenêtre UAC, et réactive ta dernière protection (DNS seul ou mode Discret).
-
-Une page **Tests** vérifie ce qu'Aria annonce : Windows passe bien par le résolveur, aucune fuite d'IP en IPv4 ou IPv6, kill switch actif, et navigateurs dont le « DNS sécurisé » contournerait Aria.
+Windows 11, ou Windows 10 22H2, en 64 bits, avec WebView2 (déjà présent sous Windows 11 ; voir « Si ça ne marche
+pas »). Il te faut un compte administrateur : régler le DNS, créer la carte du VPN et poser le pare-feu l'exigent.
+L'interface tourne sans droits ; un processus à part les demande quand tu actives une protection. Unbound écoute sur
+le port 53 de la boucle locale seulement : il ne doit pas être déjà pris.
 
 ## Installation
 
-1. Télécharge `Aria-Shield.exe` dans les [Releases](../../releases).
-2. Lance-le. Windows SmartScreen prévient que l'exe n'est pas signé : « Informations complémentaires », puis « Exécuter quand même ».
-3. Accepte la demande de droits administrateur : Aria en a besoin pour modifier le DNS, créer la carte VPN et poser le pare-feu.
+1. Télécharge `Aria-Shield-<version>.zip` depuis la page des versions.
+2. Décompresse d'abord le zip en entier : clic droit, « Extraire tout ».
+3. Lance `Aria-Shield.exe` depuis le dossier obtenu. L'appli propose de s'installer :
+   - **Installer** la range dans `%ProgramFiles%\Aria-Shield`, avec l'accord de Windows, puis la relance. La case
+     « Créer un raccourci sur le Bureau » est décochée d'office.
+   - **Annuler** ferme l'appli sans rien installer.
 
-### Vérifier l'exe
+Le dossier décompressé ne sert plus ensuite : tu peux le supprimer.
 
-Chaque release donne l'empreinte SHA-256 de l'exe. Dans PowerShell :
+## Si ça ne marche pas
 
-```powershell
-Get-FileHash .\Aria-Shield.exe
-```
+- **« WebView2 n'est pas installé »** : installe « Microsoft Edge WebView2 Runtime » depuis
+  https://developer.microsoft.com/microsoft-edge/webview2/consumer/, puis relance.
+- **« Windows a protégé votre ordinateur »** (SmartScreen) : l'exe n'est pas signé. « Informations complémentaires »,
+  puis « Exécuter quand même ».
+- **Le contrôle intelligent des applications bloque l'exe** : sur un PC où il est actif, Windows refuse un exe non
+  signé, sans exception possible.
+- **L'antivirus met l'exe en quarantaine** : vérifie que le zip vient de la page des versions de ce dépôt, que son
+  empreinte (`Get-FileHash`) est celle du fichier `.sha256` et que `gh attestation verify` la confirme.
+- **Windows demande l'accès réseau à « Unbound DNS Server » ou à « Aria Shield »** : le pare-feu le fait une fois
+  pour un programme qui écoute un port, ici le résolveur local au premier démarrage, et le pilote WireGuard à la
+  première activation du VPN. « Annuler » suffit : dans nos essais (Windows Sandbox), le résolveur et la protection
+  fonctionnent après un refus.
+- **Plus rien ne sort après un redémarrage** : le verrou au démarrage est posé et la protection n'est pas remontée.
+  Lance `"%ProgramFiles%\Aria-Shield\Aria-Shield.exe" --deverrouiller` et accepte la demande de Windows.
+  Si les sites ne s'ouvrent toujours pas, le DNS est aussi à remettre (ligne suivante).
+- **Les sites ne s'ouvrent plus après un plantage ou une coupure de courant** : le DNS de Windows est resté sur
+  `127.0.0.1`. Ouvre Aria : l'Accueil le dit et propose « Remettre mon DNS ». Si l'appli ne s'ouvre pas, dans un
+  terminal en administrateur, avec le nom de ta carte réseau (`Get-NetAdapter` le donne) :
+  `Set-DnsClientServerAddress -InterfaceAlias "Ethernet" -ResetServerAddresses`. La carte reprend un DNS automatique ;
+  un DNS que tu avais fixé à la main est à ressaisir.
 
-À partir de la v0.9, l'exe est compilé par GitHub Actions directement depuis les sources publiques, avec une attestation de provenance. Avec la [CLI GitHub](https://cli.github.com/) :
-
-```powershell
-gh attestation verify .\Aria-Shield.exe -R ZedjeK/Aria-Shield
-```
-
-### Où Aria range ses fichiers
-
-Aria ne dépose rien à côté de l'exe. Tout va dans deux dossiers :
-
-| Dossier | Contenu | Accès |
-| --- | --- | --- |
-| `%USERPROFILE%\.Aria-Shield` | Tes données : profils VPN chiffrés, Tor Browser et ses favoris, cache de l'interface (`webview`), réglages et journal (`aria.log`) | Ton compte |
-| `%PROGRAMDATA%\AriaShield` | Ce qu'Aria exécute en administrateur (Unbound), la photo de ton DNS d'origine et la liste de blocage des pubs | Administrateurs et système uniquement |
-
-Le second est créé déjà verrouillé, pour qu'aucun programme sans droits admin ne puisse y glisser un faux exécutable ou une DLL qu'Aria lancerait ensuite. S'il existe déjà sans avoir été créé par Aria (propriétaire inattendu, ou lien vers un autre dossier), il est mis de côté sous le nom `AriaShield.suspect-<date>` et remplacé par un dossier neuf ; Aria te prévient au lancement. Si le verrouillage échoue, Aria refuse de lancer Unbound.
-
-Si tu actives « Démarrer avec Windows », Aria ajoute une tâche planifiée `\Aria Shield\Démarrage` et une copie de l'exe dans `%ProgramFiles%\Aria Shield` : la tâche lance Aria en administrateur sans rien demander, elle doit donc lancer un exe que seul un administrateur peut modifier, et pas celui de ton Bureau. Lancer une autre version d'Aria remet cette copie à jour.
-
-Les **notifications Windows** (incident, réactivation impossible au lancement, sortie d'Aria) obligent Aria à s'inscrire dans ton registre utilisateur : `HKCU\Software\Classes\AppUserModelId\Aria Shield`, `HKCU\Software\Classes\CLSID\{GUID}` et `HKCU\Software\Aria Shield`. Rien n'y est écrit tant qu'elles sont désactivées, et les désactiver efface ces clés.
-
-**Verrou au démarrage** (désactivé par défaut, dans « réglages ») : en mode Discret, le kill switch normal disparaît dès qu'Aria s'arrête, et rien ne protège entre le démarrage du PC et la remontée du tunnel. Le verrou pose des règles de pare-feu **persistantes**, gardées au redémarrage : hors du tunnel, rien ne sort, sauf Aria elle-même (pour joindre le serveur VPN), la boucle locale, DHCP et NDP. Il demande « Démarrer avec Windows », « Réactiver ma dernière protection », un profil dont le serveur est une adresse IP, et Aria lancée depuis sa copie de Program Files. Il est retiré quand tu désactives la protection, quand tu quittes Aria et par « restaurer --tout » ; une fin de session Windows le laisse en place. **Si le serveur VPN ne répond pas, Internet reste coupé** : retire le verrou dans « réglages », ou lance `Aria-Shield.exe --deverrouiller` en administrateur.
-
-**Pour tout désinstaller** : dans « réglages », désactive « Verrou au démarrage » s'il est actif, « Démarrer avec Windows » (tâche et copie retirées) et « Notifications Windows » (clés du registre effacées), clique sur « restaurer --tout », quitte Aria, puis supprime l'exe et ces deux dossiers (le second demande une confirmation administrateur).
-
-Depuis la v0.7, l'ancien dossier `AriaShield-data` des versions précédentes est déplacé automatiquement vers ces emplacements au premier lancement, puis supprimé. Ferme l'ancienne version d'Aria avant de lancer la nouvelle.
-
-Depuis la v0.9, tes données sont dans `.Aria-Shield`, comme pour les autres applis Aria : l'ancien dossier `%LOCALAPPDATA%\AriaShield` y est déplacé au premier lancement (ferme Tor Browser avant). L'ancien cache de l'interface, `%APPDATA%\Aria-Shield.exe`, ne sert plus et peut être supprimé.
-
-Si tu lances Aria depuis un compte standard en saisissant le mot de passe d'un autre compte administrateur, ses données iront dans le profil de ce compte administrateur, et Tor Browser (installé et lancé avec les droits du compte ouvert) ne fonctionnera pas : lance Aria depuis ton propre compte.
+Pour signaler un problème : page « Journal », bouton « Exporter le diagnostic ». Le texte copié ne contient aucun
+secret, et les réglages de l'appli (domaines, profils) n'y sont pas recopiés. Relis-le avant de le coller dans le
+formulaire de bug du dépôt.
 
 ## Premiers pas
 
-1. **VPN** : télécharge une configuration WireGuard chez ton fournisseur (Proton VPN, gratuit compris, Mullvad, IVPN…), puis « importer .conf » ou recopie ses valeurs à la main.
-2. **Accueil** : mode Discret, puis « activer la protection ». Résolveur, DNS de Windows, tunnel et kill switch démarrent ensemble. Quand rien ne te protège, le logo de la fenêtre est délavé.
-3. **Mode Fantôme** : lance Tor Browser depuis Aria pour naviguer anonymement. Aria l'installe au premier lancement et vérifie ses mises à jour.
-4. **Tests** : vérifie qu'aucune fuite ne passe, et repère les navigateurs dont le « DNS sécurisé » contournerait Aria.
+1. **VPN** : télécharge une configuration WireGuard chez ton fournisseur, puis « Importer un .conf », ou saisis ses
+   valeurs à la main. « Tester la connexion » joint le serveur sans toucher à ton réseau.
+2. **Accueil** : « Activer la protection ». Le tunnel, le kill switch, le résolveur et le DNS de Windows se mettent
+   en place ensemble ; au premier échec, tout revient comme avant.
+3. **Tests** : vérifie qu'aucune fuite ne passe et repère les navigateurs qui contournent le résolveur.
 
-Juste un DNS sans blocage, sans VPN ? Sur la page Résolveur DNS, démarre le résolveur puis active « Utiliser pour tout Windows ». Ton IP reste alors visible.
+Sans VPN : page « Résolveur DNS », « Démarrer le résolveur ». Ton IP reste alors visible.
 
-Pour changer de pays protection active : page VPN, « basculer » sur un autre profil. Le kill switch reste en place pendant le changement.
+## Au quotidien
 
-Pour revenir à la normale à tout moment : « restaurer --tout », en bas de la barre latérale. Fermer la fenêtre ne coupe rien : pour arrêter Aria, « Quitter » dans le menu de son icône (clic droit, zone de notification) ou dans « réglages ».
+- **Changer de serveur** : page VPN, « Utiliser » sur un autre profil. Le kill switch reste posé pendant le
+  changement ; si le nouveau serveur ne répond pas, le profil d'avant revient.
+- **Tout remettre** : « Tout restaurer » sur l'Accueil.
+- **En fond** : fermer la fenêtre range l'appli dans la zone de notification sans rien couper. Le menu de son icône
+  active, désactive, suspend le blocage et ouvre une page. « Quitter » coupe la protection et rend ton DNS.
+- **Au démarrage** : « Démarrer avec Windows » et « Réactiver ma dernière protection » (Paramètres) la remontent à
+  l'ouverture de session.
+- **Verrou au démarrage** (désactivé par défaut) : rien ne sort avant que la protection soit remontée. Il demande
+  les deux réglages précédents et un profil dont le serveur est une adresse IP.
+
+## Où sont tes données
+
+Dans `%USERPROFILE%\.Aria-Shield` :
+
+- `reglages.json` : tes réglages, et les profils VPN sans leurs clés (nom, serveur, adresses, clé publique) ;
+- `secrets\` : les clés privées et partagées, chiffrées une par une pour ton compte Windows ;
+- `journal.json` : les 500 dernières opérations ;
+- `sauvegardes\` : une copie datée avant chaque modification, et la version précédente de l'appli ;
+- `cache\` : données de l'interface, recréées au besoin.
+
+Ailleurs :
+
+- `%ProgramFiles%\Aria-Shield` : l'appli, Unbound et le pilote WireGuard ;
+- `%ProgramFiles%\Aria-Shield\resolveur`, réservé aux administrateurs : configuration et clé racine d'Unbound,
+  liste de blocage, photo de ton DNS d'origine, et le journal d'Unbound (les sites bloqués), effacé à l'arrêt.
+
+La 0.12 rangeait ces fichiers dans `%ProgramData%\AriaShield`. Le bouton « Retirer la 0.12 » retire ce dossier,
+sauf si ses droits sont ouverts à tous les utilisateurs ou s'il garde une photo d'un DNS qui n'a pas été rendu :
+l'appli le laisse alors en place et te dit pourquoi.
+
+## Désinstaller
+
+Dans les Paramètres, panneau « Installation », bouton « Désinstaller ». L'appli coupe d'abord la protection et le
+verrou, et rend à Windows son DNS ; si une carte réseau le refuse, le bilan le dit et explique quoi faire. Elle retire
+son dossier de `%ProgramFiles%`, résolveur compris, son démarrage avec Windows et son raccourci. Tes données restent
+dans `%USERPROFILE%\.Aria-Shield`, sauf si tu coches « Supprimer aussi mes données ».
+
+Les règles de pare-feu que Windows a notées quand tu as répondu à sa demande d'accès réseau (« Aria Shield »,
+« Unbound DNS Server ») restent. Elles ne visent que ces deux programmes : tu peux les supprimer dans le « Pare-feu
+Windows Defender avec fonctions avancées de sécurité », « Règles de trafic entrant ».
+
+## Mises à jour
+
+Au lancement, l'appli regarde s'il existe une nouvelle version : une requête vers la page des versions de ce dépôt,
+désactivable dans les Paramètres. Rien ne se télécharge ni ne s'installe sans ton clic ; le zip est vérifié (taille et
+empreinte), et la version précédente gardée. La mise à jour attend que la protection soit désactivée.
 
 ## Sécurité
 
-- **Rien ne reste derrière toi** : à la désactivation, quand tu quittes Aria et même en cas de plantage, ton DNS d'origine revient, le kill switch disparaît (session de pare-feu dynamique) et le pilote VPN est retiré. Seule exception, voulue : le verrou au démarrage, s'il est activé, reste en place après un plantage ou un redémarrage, jusqu'à ce qu'Aria remonte le tunnel ou que tu le retires.
-- **Profils VPN chiffrés** avec DPAPI, liés à ton compte Windows. Les clés ne quittent jamais la partie Go d'Aria : l'interface ne les reçoit pas, même pour les afficher. À l'import d'un `.conf`, c'est Aria qui lit le fichier ; les commandes qu'il pourrait contenir (`PostUp`…) sont ignorées, jamais exécutées.
-- **Aucune fuite pendant une bascule** : changer de serveur garde la même carte réseau et le même kill switch ; si le nouveau serveur ne répond pas, Aria revient sur l'ancien.
-- **Composants vérifiés** : chaque binaire embarqué vient de la source officielle, avec sa signature vérifiée (voir plus bas). Aria revérifie leur empreinte ou leur signature avant chaque utilisation.
-- **Tor Browser jamais en administrateur** : Aria tourne en admin, mais installe, met à jour et lance Tor Browser avec tes droits normaux. L'installation et les mises à jour passent par un assistant (le même exe, relancé sans élévation) : Aria ne fait que lire le dossier de Tor Browser, si bien qu'un programme sans droits ne peut pas s'en servir pour faire écrire Aria ailleurs sur le disque.
+- **Droits** : l'interface tourne sans droits. Un processus à part les a et ne fait que des opérations nommées, dont il
+  revalide chaque valeur ([fiche projet](docs/FICHE.md), « Opérations du processus élevé »).
+- **Rien ne reste derrière toi** : quand tu désactives, quittes ou que l'appli plante, ton DNS d'origine revient, le
+  kill switch disparaît et la carte du tunnel est retirée. Seule exception voulue : le verrou au démarrage.
+- **Connexions sortantes** : `api.github.com` et `github.com` (mises à jour), `api.ipify.org` et `api6.ipify.org`
+  (ton IP, à l'activation et sur la page Tests), `small.oisd.nl` ou `big.oisd.nl` (liste de blocage, si activée),
+  `aus1.torproject.org` (nouvelle version de Tor Browser, à chaque lancement si la recherche de mises à jour est
+  activée) puis `dist.torproject.org`, `archive.torproject.org` et `openpgpkey.torproject.org` (mise à jour, sur ton
+  clic), les serveurs DNS racine et faisant autorité (Unbound), et le serveur de ton profil VPN.
+- **Secrets** : chiffrés avec la protection des données de Windows (DPAPI) pour ton compte. Une autre appli lancée
+  sous ton compte peut les déchiffrer : cette protection vise la copie du dossier sur un autre compte ou un autre PC.
+- **Composants vérifiés** : Unbound et le pilote WireGuard sont contrôlés par leur empreinte avant chaque usage.
 
-### Journal
+Signature du code : voir [docs/POLITIQUE-SIGNATURE.md](docs/POLITIQUE-SIGNATURE.md). Pour signaler une faille : voir
+[SECURITY.md](SECURITY.md).
 
-Aria note ce qu'elle fait dans `%USERPROFILE%\.Aria-Shield\aria.log` : chaque action demandée et son résultat, les réactivations au lancement, les relances d'Unbound, les notifications, l'arrêt. Aucune clé ni contenu de profil VPN n'y est écrit, et l'IP de ta box y est masquée comme à l'écran. Au-delà d'1 Mo, le journal est archivé en `aria.log.1` au lancement suivant et repart de zéro.
+## Limites à connaître
 
-Quand le blocage des pubs est activé, Unbound note aussi chaque requête bloquée (le nom demandé) dans son propre journal, `%PROGRAMDATA%\AriaShield\unbound.log`, réservé aux administrateurs : c'est ce qu'Aria lit pour tenir son compteur, sans ouvrir de canal de commande vers le résolveur. Ce journal repart de zéro à chaque démarrage du résolveur, et Aria le fait repartir d'elle-même s'il dépasse 32 Mo. Le classement des domaines n'est gardé qu'en mémoire.
-
-Pour signaler une faille : voir [SECURITY.md](SECURITY.md). Ce qu'Aria écrit hors de son dossier de données, et toutes ses connexions sortantes, sont listés dans la [fiche projet](docs/FICHE.md).
-
-### Limites à connaître
-
-- Le verrou au démarrage n'a pas été essayé sur beaucoup de machines : il repose sur une règle d'arbitrage du pare-feu de Windows (les sorties par le tunnel autorisées « en dur » passent devant le blocage du verrou). Garde `Aria-Shield.exe --deverrouiller` sous la main la première fois. Sous verrou, aucune connexion entrante ne passe par le tunnel.
-- Le blocage des pubs agit sur les noms de domaine : les pubs servies depuis le domaine du site lui-même (YouTube, par exemple) passent, et un navigateur dont le « DNS sécurisé » est activé contourne Aria (la page Tests le signale). Dans le navigateur, un bloqueur comme uBlock Origin reste plus efficace ; les deux se complètent.
-- La liste OISD est téléchargée sur ta machine à l'activation, puis chaque semaine au lancement, sans signature : c'est pour cela qu'Aria la filtre. Elle n'est pas embarquée dans l'exe (elle est sous licence GPLv3, Aria sous MIT). Avec la liste, Unbound prend une quinzaine de Mo de mémoire en plus (« small ») ou environ 70 (« big »).
-
-- L'exe n'est pas signé (Authenticode) : vérifie son empreinte ou son attestation (voir « Vérifier l'exe »).
-- Le mode Fantôme rend anonyme ce que tu fais **dans Tor Browser**, pas le reste du PC.
+- Le mode Fantôme rend anonyme ce que tu fais dans Tor Browser, pas le reste du PC.
+- Le blocage agit sur les noms de domaine : les pubs servies par le site lui-même passent, et un navigateur dont le
+  « DNS sécurisé » est activé contourne Aria (la page Tests le signale).
+- Le kill switch ne couvre pas les machines virtuelles (WSL 2, Hyper-V, Docker, Windows Sandbox). Windows ne montre pas
+  leur trafic au pare-feu : il peut sortir hors du tunnel, surtout quand celui-ci tombe. Arrête-les avant une activité
+  sensible.
+- La liste OISD n'est pas signée : c'est pour cela qu'Aria la filtre et la limite.
+- Le verrou au démarrage n'a pas été essayé sur beaucoup de machines. Garde la commande `--deverrouiller` sous la
+  main la première fois.
 - Un VPN cache ton IP, il ne te rend pas anonyme vis-à-vis de ton fournisseur VPN.
-- Projet personnel, sans audit de sécurité indépendant.
+- Sur un compte standard qui élève avec le mot de passe d'un autre compte, les données de la 0.12 sont dans le profil
+  de ce dernier : la reprise ne les trouve pas.
+- L'exe n'est pas signé : SmartScreen le signale. L'empreinte du zip prouve qu'il est intact, pas d'où il vient ; la
+  provenance repose sur le compte GitHub de l'auteur et sur l'attestation jointe à chaque version.
+- Windows sur ARM : par émulation, sans garantie. Projet personnel, sans audit de sécurité indépendant.
 
-## Provenance des composants embarqués
+## Provenance des composants
 
 | Composant | Source | Vérification |
 | --- | --- | --- |
-| Unbound 1.26.1 | `unbound-1.26.1.zip`, NLnet Labs | Signature PGP « NLnet Labs releases signing key G2 » (`2310 1869 0C4D 903E F419 146A A144 323D EAAC DF45`). SHA-256 de `unbound.exe` : `8fd7f2d2ad66261ea09e345dd0ffcde7428c404f474fcf459ef6c3d05470fa24` |
-| WireGuardNT 1.1 | `wireguard-nt-1.1.zip`, download.wireguard.com | Signature Authenticode « WireGuard LLC ». SHA-256 de `wireguard.dll` : `b1b85e072c45d81358be29d94c599dc76652f912be8c0f0a41e2d5d89a6461d3`. Chargé en mémoire depuis l'exe, jamais écrit sur le disque |
-| Tor Browser 15.0.24 | `tor-browser-windows-x86_64-portable-15.0.24.exe`, dist.torproject.org ou son archive officielle | Signature PGP « Tor Browser Developers (signing key) » (`EF6E 286D DA85 EA2A 4BA7 DE68 4E2C 6E87 9329 8290`), revérifiée par Aria à chaque installation ou mise à jour |
+| Unbound 1.26.1 | NLnet Labs, zip portable, signature PGP vérifiée | empreinte de `unbound.exe` |
+| WireGuardNT 1.1 | download.wireguard.com, signé « WireGuard LLC » | empreinte de `wireguard.dll` |
+| Tor Browser 16.0.4 | dist.torproject.org ou son archive | signature PGP, revérifiée avant chaque exécution |
 
-Deux paquets sont dérivés de [wireguard-windows](https://git.zx2c4.com/wireguard-windows/) (MIT) : le kill switch (`src/internal/killswitch`), modifié pour autoriser le processus Aria au lieu du service WireGuard, et le pilote (`src/internal/wgnt`), modifié pour charger `wireguard.dll` en mémoire depuis l'exe.
+Les empreintes SHA-256 attendues :
+
+```text
+unbound.exe    8fd7f2d2ad66261ea09e345dd0ffcde7428c404f474fcf459ef6c3d05470fa24
+wireguard.dll  b1b85e072c45d81358be29d94c599dc76652f912be8c0f0a41e2d5d89a6461d3
+```
+
+Le détail et les licences : [LICENCES-TIERS.txt](LICENCES-TIERS.txt).
 
 ## Compiler soi-même
 
-Prérequis : [Go](https://go.dev/dl/) 1.25 ou plus et [Node.js](https://nodejs.org/) LTS.
+Il faut Rust, installé par [rustup](https://rustup.rs), et Node.js 24 (la version
+exacte, celle de la CI, est dans `.node-version`). Puis, dans
+le dossier du dépôt :
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File .\build.ps1
+rustup toolchain install
+.\tools\tester.ps1
+.\build.ps1
 ```
 
-Pour lancer les tests (Go, et le Tor Browser que `build.ps1` télécharge) : `.\tools\tester.ps1`. `.\tools\version.ps1` affiche la version, `.\tools\verifier-release.ps1` dit ce qui manque avant de sortir une release (notes, fiche projet, licences), et `.\tools\proteger-depot.ps1` pose les protections GitHub du dépôt, après ton accord.
+`rustup toolchain install` prend la version de Rust écrite dans
+`rust-toolchain.toml`.
 
-Le script télécharge Tor Browser 15.0.24 sur torproject.org (trop lourd pour le dépôt), installe le CLI [Wails v3](https://v3.wails.io/) si besoin, génère le projet dans `.work\`, y applique `src\` et produit `Aria-Shield.exe` à la racine. L'icône fournie dans `src/build/windows/icon.ico` est utilisée telle quelle.
+Pour le contrôle des dépendances Rust que fait aussi la CI (licences, failles
+connues), installe cargo-deny : `cargo install cargo-deny --version 0.20.2 --locked`.
+Sans lui, `tester.ps1` saute ce contrôle et le dit.
 
-GitHub fait la même chose à chaque modification ([`.github/workflows/build.yml`](.github/workflows/build.yml)) : signature de Tor Browser vérifiée, tests Go, compilation. Pousser un tag `vX.Y.Z` prépare la release en brouillon, avec son empreinte et son attestation ; elle est publiée à la main, après relecture.
+`tester.ps1` lance les contrôles et les tests de l'interface et du Rust ;
+`build.ps1` construit l'exe dans `.work\sortie\`.
 
-## Lire le code
+L'exe que tu compiles n'est pas identique, octet pour octet, à celui de la page
+des versions : la compilation n'est pas reproductible. Pour compiler une version
+publiée, pars de son tag (`git switch --detach vX.Y.Z`) ; le fichier
+`BUILDINFO.txt` de son zip dit de quel commit elle vient. Pour vérifier l'exe
+publié lui-même, compare l'empreinte du zip à son fichier `.sha256` et lance
+`gh attestation verify` (voir « Si ça ne marche pas »).
 
-Tout le code d'Aria est commenté en français : chaque fichier commence par son rôle, chaque fonction dit ce qu'elle fait et surtout pourquoi. Pour s'y retrouver :
-
-1. [`src/shieldservice.go`](src/shieldservice.go) : la carte de tout ce que l'interface peut demander, et la séquence de protection (`Protect`).
-2. [`src/internal/sysdns/manager.go`](src/internal/sysdns/manager.go) : comment Aria bascule le DNS de Windows et garantit le retour en arrière.
-3. [`src/internal/vpn/`](src/internal/vpn) : profils, import des `.conf`, tunnel et bascule à chaud.
-4. [`src/frontend/src/lib/state.svelte.js`](src/frontend/src/lib/state.svelte.js) : le lien entre l'interface et le Go.
-
-Les paquets `killswitch` et `wgnt` reprennent le code de WireGuard tel quel (commentaires anglais compris), pour rester faciles à comparer avec l'original.
+Les compilations de Rust prennent vite plusieurs gigaoctets : `.\tools\nettoyer.ps1` libère
+cette place (il montre ce qu'il supprimerait et demande ton accord ; la compilation suivante
+sera plus longue).
 
 ## Structure
 
 ```text
-.github/workflows/build.yml     # compilation et releases sur GitHub
-build.ps1                       # compilation locale
-docs/                           # logo et captures du README
-src/
-├── main.go                     # appli Wails, fenêtre, zone de notification
-├── shieldservice.go            # méthodes appelées par l'interface
-├── startup.go                  # démarrage avec Windows, reprise de la protection, quitter
-├── adblock.go                  # blocage des pubs : activation, mise à jour, exceptions
-├── journal.go                  # aria.log : résultat de chaque action
-├── update.go                   # autre version lancée, nouvelle version publiée
-├── tray.go                     # icône d'état, infobulle et menu de la zone de notification
-├── notify.go                   # notifications Windows (incidents, sortie)
-├── internal/
-│   ├── dnsengine/              # Unbound embarqué : extraction, lancement, tests
-│   ├── sysdns/                 # bascule et restauration du DNS de Windows
-│   ├── paths/                  # emplacements des données, verrouillage, migration
-│   ├── prefs/                  # réglages et dernière protection (reglages.json)
-│   ├── journal/                # écriture du journal, sans jamais suivre un lien
-│   ├── appversion/             # comparaison de versions, dernière release GitHub
-│   ├── blocklist/              # liste de blocage : téléchargement, filtre, règles Unbound
-│   ├── blockstats/             # compteur de requêtes bloquées, lu dans le journal d'Unbound
-│   ├── autostart/              # tâche planifiée et copie protégée dans Program Files
-│   ├── toastreg/               # nettoyage du registre des notifications
-│   ├── vpn/                    # profils chiffrés, import .conf, tunnel WireGuardNT
-│   ├── wgnt/                   # pilote WireGuardNT chargé en mémoire (dérivé de wireguard-windows, MIT)
-│   ├── killswitch/             # pare-feu WFP (dérivé de wireguard-windows, MIT)
-│   ├── leak/                   # mesure de l'IP publique
-│   ├── torbrowser/             # Tor Browser embarqué, mises à jour signées
-│   ├── browsers/               # détection du DNS sécurisé des navigateurs
-│   └── sysx/                   # commandes sans console, droits admin
-├── frontend/src/               # interface Svelte (polices embarquées, logo en SVG)
-└── build/                      # icône, propriétés de l'exe, manifest administrateur
+appli/        l'exe : commandes, processus élevé (protection, résolveur, DNS, kill switch), reprise des données
+  capabilities/   ce que la fenêtre principale a le droit d'appeler, en plus de ce que le socle autorise
+interface/    l'interface en Svelte et TypeScript (pages, dialogues, composants)
+tools/        contrôles, version, zip de release
+docs/         logo, fiche du projet, contrat, notes de version
+build.ps1     construction de l'exe
 ```
+
+Les règles communes à toutes les applis Aria (données, réseau, installation, mises
+à jour, interface) sont dans [docs/CONTRAT.md](docs/CONTRAT.md), et le guide commun
+(installer, mettre à jour, revenir en arrière, désinstaller) dans
+[docs/GUIDE.md](docs/GUIDE.md). Le socle partagé
+qui les tient (crate `aria-coeur` : dossier de données, réglages, journal, secrets,
+installation, mises à jour, icône, désinstallation) vient du dépôt modèle, à la
+version épinglée dans `appli/Cargo.toml`. Chaque semaine, le workflow « Monter le
+socle » ouvre une PR quand une version plus récente est publiée.
 
 ## Licence
 
-Code d'Aria Shield sous licence [MIT](LICENSE). Les composants tiers gardent leur propre licence : voir [LICENCES-TIERS.txt](LICENCES-TIERS.txt).
+MIT : voir [LICENSE](LICENSE). Les composants embarqués gardent leur propre
+licence : voir [LICENCES-TIERS.txt](LICENCES-TIERS.txt).
