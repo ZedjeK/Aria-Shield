@@ -58,14 +58,17 @@ après l'accord de Windows.
 ## Recette propre à Aria Shield
 
 En plus des cases de `docs/RECETTE.md`, commune à toutes les applis. « Bac » : jouée dans Windows Sandbox ;
-« toi » : demande un vrai serveur VPN, un vrai redémarrage ou un compte standard.
+« toi » : demande un vrai serveur VPN, un vrai redémarrage ou un compte standard. Le mode d'emploi des essais réseau
+est dans [ESSAIS-RESEAU.md](ESSAIS-RESEAU.md).
 
-- [ ] (bac) Le résolveur démarre : DNS des cartes sur la boucle, un seul `unbound.exe`, nom marqueur résolu, DNSSEC
+- [x] (bac) Le résolveur démarre : DNS des cartes sur la boucle, un seul `unbound.exe`, nom marqueur résolu, DNSSEC
   cassé rejeté.
-- [ ] (bac) Le résolveur arrêté, puis l'appli quittée, puis l'appli tuée : le DNS d'origine revient à chaque fois.
-- [ ] (bac) Blocage actif : le nom témoin répond `0.0.0.0` ; une exception et une pause le lèvent.
-- [ ] (bac) Profil dont le serveur est muet : tout retombe, le réseau passe, aucune carte « Aria » ne reste.
-- [ ] (bac) Verrou posé puis `--deverrouiller` : le réseau revient.
+- [x] (bac) Le résolveur arrêté, puis l'appli quittée, puis l'interface tuée : le DNS d'origine revient à chaque fois.
+- [x] (bac) Tout tué d'un coup, processus élevé compris : l'Accueil dit que le DNS est resté sur Aria, et « Remettre mon
+  DNS » le rend.
+- [x] (bac) Blocage actif : le nom témoin répond `0.0.0.0` ; une exception et une pause le lèvent.
+- [x] (bac) Profil dont le serveur est muet : tout retombe, le réseau passe, aucune carte « Aria » ne reste.
+- [x] (bac) Verrou posé puis `--deverrouiller` : le réseau revient.
 - [ ] (bac) Depuis une 0.12.1 installée : réglages et profils repris, ancien fichier intact, verrou et tâche retirés.
 - [ ] (toi) Avec ta configuration VPN : activer, aucune fuite IPv4 ni IPv6, changer de serveur, désactiver.
 - [ ] (toi) Verrou posé, redémarrage : rien ne sort avant la reprise, puis la protection remonte.
