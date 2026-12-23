@@ -213,6 +213,25 @@ impl<S: Systeme> Bascule<S> {
         ))
     }
 
+    /// Rend la configuration notée par la 0.12, dont `chemin` est la photo. Une carte que l'utilisateur a réglée
+    /// lui-même depuis n'est pas touchée.
+    ///
+    /// # Errors
+    /// Les cartes ne se lisent pas, ou la restauration échoue : la photo reste.
+    pub fn rendre(&mut self, mut photo: Photo) -> Result<(), String> {
+        let presentes = self.systeme.cartes()?;
+        photo.cartes.retain(|notee| {
+            presentes.iter().find(|p| p.guid == notee.guid).is_none_or(|p| {
+                p.statique_v4
+                    .iter()
+                    .chain(&p.statique_v6)
+                    .any(|s| s == BOUCLE_V4 || s == BOUCLE_V6)
+            })
+        });
+        self.photo = Some(photo);
+        self.restaurer()
+    }
+
     /// Au démarrage : une photo restée d'un arrêt brutal est rétablie. Rend vrai s'il y en avait une.
     ///
     /// # Errors
@@ -381,6 +400,29 @@ mod tests {
         *faux.sourd.borrow_mut() = true;
         assert!(bascule.restaurer().unwrap_err().contains("Carte a"));
         assert!(chemin.is_file() && bascule.active());
+    }
+
+    #[test]
+    fn la_photo_de_la_0_12_rend_les_cartes_restees_sur_la_boucle_seulement() {
+        let (faux, temp) = banc(vec![carte("a", &["127.0.0.1"]), carte("b", &["8.8.8.8"])]);
+        *faux.politique.borrow_mut() = Some(1);
+        let chemin = temp.path().join("dns-backup.json");
+        fs::write(&chemin, b"{}").unwrap();
+        let photo = Photo {
+            ipv6: false,
+            // « c » n'est plus branchée : elle ne doit pas faire échouer le reste.
+            cartes: vec![
+                carte("a", &["9.9.9.9"]),
+                carte("b", &["1.1.1.1"]),
+                carte("c", &[]),
+            ],
+            politique: None,
+        };
+        Bascule::new(&faux, chemin.clone()).rendre(photo).unwrap();
+        assert_eq!(faux.cartes.borrow()[0].statique_v4, ["9.9.9.9"]);
+        assert_eq!(faux.cartes.borrow()[1].statique_v4, ["8.8.8.8"]);
+        assert_eq!(*faux.politique.borrow(), None);
+        assert!(!chemin.exists());
     }
 
     #[test]

@@ -54,9 +54,13 @@ fn bascule() -> Result<Bascule<Windows>, String> {
     Ok(Bascule::new(Windows, dossier::preparer()?.join(PHOTO)))
 }
 
-/// Rend son DNS à un Windows resté sur la boucle après un arrêt brutal.
+/// Rend son DNS à un Windows resté sur la boucle après un arrêt brutal, le nôtre ou celui de la 0.12.
 pub fn reprendre_reste() -> Result<(), String> {
-    bascule()?.reprendre_reste().map(drop)
+    bascule()?.reprendre_reste()?;
+    match crate::ancienne::photo_du_dns() {
+        Some((chemin, photo)) => Bascule::new(Windows, chemin).rendre(photo),
+        None => Ok(()),
+    }
 }
 
 /// Télécharge la liste si le blocage la demande, sans résolveur en marche.
@@ -112,8 +116,8 @@ impl Resolution {
     /// Unbound ne démarre pas ou Windows refuse la bascule : rien ne reste changé.
     pub fn demarrer(blocage: &Blocage) -> Result<Self, String> {
         let dossier = dossier::preparer()?;
+        reprendre_reste()?;
         let mut bascule = bascule()?;
-        bascule.reprendre_reste()?;
         let magasin = Magasin::new(&dossier);
         let mut blocage = blocage.clone();
         // Sans liste, la protection démarre quand même, sans blocage : il se redemande depuis sa page.

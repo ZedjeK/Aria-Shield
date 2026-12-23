@@ -10,7 +10,7 @@
   import Restes012 from '../composants/Restes012.svelte';
   import { demarrerResolveur } from '../api';
   import { moteurs, titreDuNiveau } from '../protection';
-  import { activer, changer, chercherDnsReste, desactiver, situation } from '../situation.svelte';
+  import { activer, changer, chercherDnsReste, desactiver, remettreDns, situation } from '../situation.svelte';
   import { mettreAJour, tor } from '../tor.svelte';
 
   interface Props {
@@ -43,7 +43,7 @@
       sites ne s’ouvriront pas tant que tu n’as pas remis ton DNS, ou repris ta protection.
     </p>
     <div class="actions">
-      <Bouton genre="secondaire" desactive={situation.occupe} onclick={() => void desactiver(signaler, 'Ton DNS est revenu.')}>
+      <Bouton genre="secondaire" desactive={situation.occupe} onclick={() => void remettreDns(signaler)}>
         Remettre mon DNS
       </Bouton>
     </div>

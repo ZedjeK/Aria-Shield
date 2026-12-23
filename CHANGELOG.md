@@ -21,7 +21,7 @@ sont dans `docs/releases/`.
 - Le journal d'Unbound, qui nomme les sites bloqués, est effacé quand le résolveur s'arrête.
 - Le DNS de Windows se règle par ses propres API, sans PowerShell, et suit les changements de cartes réseau.
 - Après un plantage ou une coupure de courant, l'Accueil dit que le DNS de Windows est resté sur Aria et propose de le
-  remettre.
+  remettre, même si c'est la 0.12 qui s'est arrêtée.
 - La mise à jour attend que la protection soit désactivée.
 - La désinstallation coupe la protection, retire le verrou et rend à Windows son DNS avant de retirer l'appli.
 - Tor Browser 16.0.4 est livré avec l'appli, à la place de la 15.0.24.

@@ -9,7 +9,10 @@ use std::path::{Path, PathBuf};
 
 use aria_coeur::ancienne_version::Restes;
 use aria_coeur::canal::Client;
+use serde::Deserialize;
 use serde_json::{Value, json};
+
+use crate::bascule::{BOUCLE_V4, BOUCLE_V6, Carte, Photo};
 
 /// Le nom de l'opération élevée.
 pub const OPERATION: &str = "retirer-ancienne-version";
@@ -34,7 +37,82 @@ const FICHIERS_SYSTEME: [&str; 8] = [
 ];
 /// Les photos du DNS d'origine (0.12, puis ces essais). Restée là, une photo dit qu'un DNS n'a pas été rendu : le
 /// dossier se garde.
-const PHOTOS: [&str; 2] = ["dns-backup.json", "dns-origine.json"];
+const PHOTOS: [&str; 2] = [PHOTO_012, "dns-origine.json"];
+const PHOTO_012: &str = "dns-backup.json";
+/// Une photo tient en quelques Ko ; au-delà, ce n'en est pas une.
+const PHOTO_MAX: u64 = 1024 * 1024;
+
+/// La photo du DNS telle que la 0.12 l'écrivait. Go écrit `null` pour une liste vide.
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct Photo012 {
+    #[serde(default)]
+    ipv6: bool,
+    adapters: Vec<Carte012>,
+    #[serde(default)]
+    policy_existed: bool,
+    #[serde(default)]
+    policy_value: u32,
+}
+
+#[derive(Deserialize)]
+struct Carte012 {
+    #[serde(default)]
+    alias: String,
+    #[serde(default)]
+    guid: String,
+    #[serde(default, rename = "staticV4")]
+    statique_v4: Option<Vec<String>>,
+    #[serde(default, rename = "staticV6")]
+    statique_v6: Option<Vec<String>>,
+}
+
+/// Convertit la photo de la 0.12. Une carte sans identifiant valable est laissée de côté ; seules des adresses IP
+/// passent, jamais la boucle locale : la remettre couperait Internet.
+fn convertir_la_photo(texte: &[u8]) -> Option<Photo> {
+    let lue: Photo012 = serde_json::from_slice(texte).ok()?;
+    let adresses = |liste: Option<Vec<String>>, v6: bool| -> Vec<String> {
+        liste
+            .unwrap_or_default()
+            .iter()
+            .filter_map(|s| s.trim_end_matches('\0').parse::<std::net::IpAddr>().ok())
+            .filter(|a| a.is_ipv6() == v6)
+            .map(|a| a.to_string())
+            .filter(|s| s != BOUCLE_V4 && s != BOUCLE_V6)
+            .collect()
+    };
+    let cartes: Vec<Carte> = lue
+        .adapters
+        .into_iter()
+        .filter(|c| crate::bascule::windows::guid_de(&c.guid).is_some())
+        .map(|c| Carte {
+            guid: c.guid.to_uppercase(),
+            nom: c.alias,
+            statique_v4: adresses(c.statique_v4, false),
+            statique_v6: adresses(c.statique_v6, true),
+            serveurs: Vec::new(),
+        })
+        .collect();
+    (!cartes.is_empty()).then_some(Photo {
+        ipv6: lue.ipv6,
+        cartes,
+        politique: lue.policy_existed.then_some(lue.policy_value),
+    })
+}
+
+/// La photo du DNS laissée par une 0.12 arrêtée net, avec son chemin. Elle ne se lit que dans un dossier réservé aux
+/// administrateurs : ailleurs, n'importe quel programme aurait pu y écrire ses propres serveurs.
+#[must_use]
+pub fn photo_du_dns() -> Option<(PathBuf, Photo)> {
+    let dossier = dossier_systeme()?;
+    let chemin = dossier.join(PHOTO_012);
+    let infos = fs::symlink_metadata(&chemin).ok()?;
+    if !infos.is_file() || infos.len() > PHOTO_MAX || systeme::droits_ouverts(&dossier).is_some() {
+        return None;
+    }
+    let photo = convertir_la_photo(&fs::read(&chemin).ok()?)?;
+    Some((chemin, photo))
+}
 
 /// Les fichiers de la 0.12 dans le dossier de données : son journal et le profil de son moteur d'affichage.
 #[must_use]
@@ -106,9 +184,13 @@ fn ranger_le_dossier_systeme(dossier: &Path, droits_ouverts: Option<String>) -> 
         );
     }
     if let Some(photo) = PHOTOS.iter().find(|photo| dossier.join(photo).exists()) {
+        let que_faire = if *photo == PHOTO_012 {
+            "clique « Tout restaurer » sur l'Accueil pour rendre ce DNS, puis réessaie"
+        } else {
+            "vérifie le DNS de tes cartes réseau avant de le supprimer"
+        };
         return format!(
-            "« {nom} » reste : il garde une photo du DNS d'origine qui n'a pas été rendue ({photo}) ; vérifie le DNS \
-             de tes cartes réseau avant de le supprimer"
+            "« {nom} » reste : il garde une photo du DNS d'origine qui n'a pas été rendue ({photo}) ; {que_faire}"
         );
     }
     let entrees = match fs::read_dir(dossier) {
@@ -506,6 +588,43 @@ mod tests {
             assert!(ligne.contains(photo), "{ligne}");
             assert!(temp.join(photo).is_file() && temp.join("unbound.conf").is_file());
             fs::remove_dir_all(&temp).unwrap();
+        }
+    }
+
+    #[test]
+    fn la_photo_du_dns_de_la_0_12_se_convertit() {
+        let photo = convertir_la_photo(
+            br#"{"created":"2026-12-23T10:09:00+01:00","ipv6":true,"adapters":[
+                {"index":4,"alias":"Ethernet","guid":"{0f82e845-cb89-4039-bdbf-67ca33254c76}",
+                 "staticV4":["9.9.9.9","127.0.0.1","2620:fe::fe"],"staticV6":["2620:fe::fe","::1"],"servers":["9.9.9.9"]},
+                {"index":5,"alias":"Wi-Fi","guid":"{0F82E845-CB89-4039-BDBF-67CA33254C77}",
+                 "staticV4":null,"staticV6":[],"servers":null},
+                {"index":6,"alias":"Autre","guid":"..\\..\\Services","staticV4":["1.1.1.1"]}],
+                "policyExisted":false,"policyValue":0}"#,
+        )
+        .unwrap();
+        assert_eq!(photo.cartes.len(), 2);
+        assert_eq!(photo.cartes[0].guid, "{0F82E845-CB89-4039-BDBF-67CA33254C76}");
+        assert_eq!(photo.cartes[0].statique_v4, ["9.9.9.9"]);
+        assert_eq!(photo.cartes[0].statique_v6, ["2620:fe::fe"]);
+        assert!(photo.cartes[1].statique_v4.is_empty());
+        assert!(photo.ipv6 && photo.politique.is_none());
+    }
+
+    #[test]
+    fn une_photo_du_dns_abimee_ou_sans_carte_ne_sert_pas() {
+        for texte in [
+            &b"{"[..],
+            b"{}",
+            br#"{"adapters":[]}"#,
+            br#"{"adapters":[{"guid":"x","staticV4":["1.1.1.1"]}]}"#,
+            br#"{"adapters":[{"guid":3}]}"#,
+        ] {
+            assert!(
+                convertir_la_photo(texte).is_none(),
+                "{}",
+                String::from_utf8_lossy(texte)
+            );
         }
     }
 

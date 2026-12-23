@@ -81,7 +81,7 @@ export async function agir(action: () => Promise<unknown>, fait: string, signale
     signaler(fait);
     return true;
   } catch (e) {
-    signaler(String(e), true);
+    signaler(e instanceof Error ? e.message : String(e), true);
     return false;
   } finally {
     situation.occupe = false;
@@ -112,6 +112,22 @@ export async function activer(signaler: Signaler): Promise<void> {
 
 export async function desactiver(signaler: Signaler, fait = 'Protection désactivée.'): Promise<void> {
   await changer(deproteger, fait, signaler);
+}
+
+/** « Remettre mon DNS » : ne dit le DNS revenu qu'après avoir relu les cartes. Sinon, le panneau reste. */
+export async function remettreDns(signaler: Signaler): Promise<void> {
+  await changer(
+    async () => {
+      await deproteger();
+      if ((await cartesReseau()).some((c) => c.aria)) {
+        throw new Error(
+          'Ton DNS n’est pas revenu : Aria n’a pas retrouvé tes serveurs d’avant. Dans les Paramètres de Windows, page « Réseau et Internet », ouvre ta carte et remets son serveur DNS en « Automatique (DHCP) ».',
+        );
+      }
+    },
+    'Ton DNS est revenu.',
+    signaler,
+  );
 }
 
 /**
