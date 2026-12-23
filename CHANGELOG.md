@@ -5,6 +5,8 @@ sont dans `docs/releases/`.
 
 ## Non publié
 
+## 1.0.0
+
 ### Modifié
 
 - L'appli repart sur le socle commun des applis Aria (Rust, Tauri et Svelte), à la place de Go et Wails.
