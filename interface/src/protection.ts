@@ -9,8 +9,11 @@ export function sasActifs(niveau: Niveau): readonly [boolean, boolean] {
   return [niveau !== 'aucun', niveau === 'discret'];
 }
 
-/** Le mot en grand sur l'Accueil, et ce qu'il veut dire. */
-export function titreDuNiveau(niveau: Niveau): { mot: string; explication: string } {
+/**
+ * Le mot en grand sur l'Accueil, et ce qu'il veut dire. Sous le `verrou` au démarrage, sans protection remontée, rien ne
+ * sort : le dire autrement ferait croire à une fuite, et cacherait pourquoi Internet ne marche pas.
+ */
+export function titreDuNiveau(niveau: Niveau, verrou = false): { mot: string; explication: string } {
   switch (niveau) {
     case 'discret':
       return {
@@ -23,6 +26,13 @@ export function titreDuNiveau(niveau: Niveau): { mot: string; explication: strin
         explication: 'Windows passe par ton résolveur. Ton IP reste visible tant que le VPN n’est pas activé.',
       };
     case 'aucun':
+      if (verrou) {
+        return {
+          mot: 'INTERNET BLOQUÉ',
+          explication:
+            'Le verrou au démarrage ne laisse rien sortir tant que ta protection n’est pas remontée. Active la protection, ou clique « Tout restaurer » pour retrouver Internet sans elle.',
+        };
+      }
       return {
         mot: 'NON PROTÉGÉ',
         explication: 'Ton trafic sort en clair par ta box. Active la protection, ou démarre au moins le résolveur.',
