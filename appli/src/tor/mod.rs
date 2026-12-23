@@ -17,7 +17,7 @@ use serde::Serialize;
 use serde_json::Value;
 
 /// La version livrée avec l'appli (build.ps1 la télécharge et la vérifie).
-pub const VERSION_LIVREE: &str = "15.0.24";
+pub const VERSION_LIVREE: &str = "16.0.4";
 const INSTALLEUR: &str = "tor-browser-installer.exe";
 const INDEX: &str = "https://aus1.torproject.org/torbrowser/update_3/release/downloads.json";
 /// Les seuls sites d'où un installeur se télécharge.

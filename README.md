@@ -197,7 +197,7 @@ Signature du code : voir [docs/POLITIQUE-SIGNATURE.md](docs/POLITIQUE-SIGNATURE.
 | --- | --- | --- |
 | Unbound 1.26.1 | NLnet Labs, zip portable, signature PGP vérifiée | empreinte de `unbound.exe` |
 | WireGuardNT 1.1 | download.wireguard.com, signé « WireGuard LLC » | empreinte de `wireguard.dll` |
-| Tor Browser 15.0.24 | dist.torproject.org ou son archive | signature PGP, revérifiée avant chaque exécution |
+| Tor Browser 16.0.4 | dist.torproject.org ou son archive | signature PGP, revérifiée avant chaque exécution |
 
 Les empreintes SHA-256 attendues :
 

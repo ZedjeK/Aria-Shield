@@ -24,6 +24,7 @@ sont dans `docs/releases/`.
   remettre.
 - La mise à jour attend que la protection soit désactivée.
 - La désinstallation coupe la protection, retire le verrou et rend à Windows son DNS avant de retirer l'appli.
+- Tor Browser 16.0.4 est livré avec l'appli, à la place de la 15.0.24.
 - Tor Browser : une nouvelle version est cherchée à chaque lancement, et proposée.
 - Tor Browser : une version plus ancienne que celle installée est refusée, même bien signée.
 - Le verrou au démarrage ne se pose que si l'appli démarre avec Windows ; venu de la 0.12, il est à cocher de nouveau.

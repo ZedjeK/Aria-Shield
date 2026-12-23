@@ -115,8 +115,8 @@ if ((Get-FileHash -LiteralPath $unbound -Algorithm SHA256).Hash -ne '8fd7f2d2ad6
 
 # Tor Browser : l'installeur officiel, à côté de l'exe. Téléchargé une fois dans .work\tor\ puis vérifié par son
 # empreinte, relevée après contrôle de sa signature PGP ; l'appli revérifie la signature avant de l'exécuter.
-$versionTor = '15.0.24'
-$empreinteTor = 'a549824c31dd9ee8143ecc6bc97b8f2d5fd5cba8b13f528f1444a0b769758c6c'
+$versionTor = '16.0.4'
+$empreinteTor = 'ef457b65ffcaeff5f5b54ca8e9c0feaf69e225dc1c571f508c6bf31472982578'
 $nomTor = "tor-browser-windows-x86_64-portable-$versionTor.exe"
 $cacheTor = Join-Path $work "tor\$versionTor"
 $tor = Join-Path $cacheTor $nomTor
@@ -129,7 +129,7 @@ if (-not (Test-Path -LiteralPath $tor) -or -not (Test-Path -LiteralPath "$tor.as
         "https://dist.torproject.org/torbrowser/$versionTor",
         "https://archive.torproject.org/tor-package-archive/torbrowser/$versionTor"
     )
-    Write-Host "Téléchargement de Tor Browser $versionTor (environ 110 Mo)"
+    Write-Host "Téléchargement de Tor Browser $versionTor (environ 125 Mo)"
     $pris = $false
     foreach ($base in $bases) {
         try {

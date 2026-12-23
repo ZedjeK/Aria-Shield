@@ -498,7 +498,7 @@ mod tests {
     #[ignore = "demande l'installeur de Tor Browser (ARIA_TOR)"]
     fn l_installeur_de_tor_est_bien_signe() {
         let dossier = std::path::PathBuf::from(std::env::var_os("ARIA_TOR").unwrap());
-        let installeur = dossier.join("tor-browser-windows-x86_64-portable-15.0.24.exe");
+        let installeur = dossier.join("tor-browser-windows-x86_64-portable-16.0.4.exe");
         let signature = std::fs::read(installeur.with_extension("exe.asc")).unwrap();
         let tor = include_bytes!("../../tor/torbrowser-signing-key.gpg");
         let epinglee = empreinte("EF6E286DDA85EA2A4BA7DE684E2C6E8793298290").unwrap();

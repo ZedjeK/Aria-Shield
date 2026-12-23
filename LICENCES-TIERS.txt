@@ -253,11 +253,11 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 Tor Browser
 -----------
 
-Tor Browser 15.0.24 (Tor Project) : installeur livré à côté de l'exe
+Tor Browser 16.0.4 (Tor Project) : installeur livré à côté de l'exe
   Source       : https://dist.torproject.org/ ou https://archive.torproject.org/
   Licence      : MPL 2.0 pour Tor Browser, BSD pour Tor ; les textes sont installés avec lui
   Vérification : signature PGP (EF6E286DDA85EA2A4BA7DE684E2C6E8793298290), revue avant chaque exécution ;
-                 SHA-256 a549824c31dd9ee8143ecc6bc97b8f2d5fd5cba8b13f528f1444a0b769758c6c
+                 SHA-256 ef457b65ffcaeff5f5b54ca8e9c0feaf69e225dc1c571f508c6bf31472982578
 
 Code porté
 ----------
