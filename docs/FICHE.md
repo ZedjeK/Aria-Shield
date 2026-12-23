@@ -3,8 +3,8 @@
 Ce que cette appli a de propre. À relire avant toute modification, et à tenir à
 jour quand l'appli change.
 
-La fiche décrit l'appli telle qu'elle sera sur le socle (1.0.0, en cours). La 0.12.1, écrite en Go, reste décrite par
-la fiche du tag `v0.12.1`.
+La fiche décrit l'appli sur le socle, à partir de la 1.0.0. La 0.12.1, écrite en Go, reste décrite par la fiche du tag
+`v0.12.1`.
 
 | | |
 | --- | --- |
