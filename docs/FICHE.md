@@ -31,7 +31,7 @@ la fiche du tag `v0.12.1`.
 | Prochaine version : objectif | 1.0.0 : Aria Shield sur le socle, avec les fonctions de la 0.12.1, une interface sans droits et les mises à jour intégrées |
 | Non-objectifs | pas d'autre système que Windows ; aucun serveur ni fournisseur VPN fourni (tu apportes ta configuration WireGuard) ; pas d'autre protocole VPN que WireGuard ; aucun DNS tiers (résolution récursive) ; aucune télémétrie ; pas de reprise des versions d'avant la 0.9 |
 | Plateformes | Windows 11 et Windows 10 22H2, 64 bits |
-| Budget | exe de 150 Mo au plus (0.12.1 : 136 Mo, Tor Browser compris) ; fenêtre ouverte en 2 secondes au plus ; mémoire au repos : plafond fixé après la mesure de la 0.12.1 (issue #40) |
+| Budget | zip de 150 Mo au plus, Tor Browser compris (exe de la 0.12.1 : 136 Mo ; paquet de la branche : 122 Mo) ; fenêtre ouverte et dessinée en 2 secondes au plus sur un vrai PC ; mémoire au repos : 120 Mo au plus, processus WebView2 compris ; processeur au repos : moins de 1 % d'un cœur. Mesuré dans Windows Sandbox sans carte graphique, 0.12.1 puis paquet 0.1.0 de la branche : mémoire 76 et 100 Mo ; processeur, fenêtre visible, 0,6 et 0,3 à 0,5 % d'un cœur ; fenêtre visible en 5 à 8 s, puis en 0,1 à 0,2 s ; contenu dessiné en 20 à 28 s, puis en 4 à 36 s selon le passage : trop variable pour juger, à mesurer sur un vrai PC |
 
 ## Opérations du processus élevé
 
@@ -69,7 +69,10 @@ est dans [ESSAIS-RESEAU.md](ESSAIS-RESEAU.md).
 - [x] (bac) Blocage actif : le nom témoin répond `0.0.0.0` ; une exception et une pause le lèvent.
 - [x] (bac) Profil dont le serveur est muet : tout retombe, le réseau passe, aucune carte « Aria » ne reste.
 - [x] (bac) Verrou posé puis `--deverrouiller` : le réseau revient.
-- [ ] (bac) Depuis une 0.12.1 installée : réglages et profils repris, ancien fichier intact, verrou et tâche retirés.
+- [x] (bac) Depuis une 0.12.1 installée : réglages, exceptions et profils repris, copie identique à l'original ; sa tâche, sa
+  copie et son dossier système retirés sur demande.
+- [x] (bac) Retour à la 0.12.1 : 1.0.0 désinstallée, copie remise en place, réglages et profils retrouvés.
+- [ ] (bac) Depuis une 0.12.1 dont le verrou est posé : « Retirer la 0.12 » refuse et dit quoi faire.
 - [ ] (toi) Avec ta configuration VPN : activer, aucune fuite IPv4 ni IPv6, changer de serveur, désactiver.
 - [ ] (toi) Verrou posé, redémarrage : rien ne sort avant la reprise, puis la protection remonte.
 - [ ] (toi) Sur un compte sans droits administrateur : l'interface tourne sans droits, chaque action demande l'accord.
