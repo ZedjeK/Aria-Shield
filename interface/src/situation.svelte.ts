@@ -149,6 +149,8 @@ export async function reprendre(): Promise<void> {
         return;
       } catch {
         // Le réseau n'est pas toujours prêt à l'ouverture de session : on réessaie.
+        // L'essai manqué a pu rendre le DNS resté sur Aria : le panneau de l'Accueil le suit.
+        await chercherDnsReste();
       }
     } else if (essai >= 2) {
       // Le processus élevé lancé à l'ouverture de session se serait montré : c'est un lancement à la main.
