@@ -14,6 +14,15 @@ describe('le niveau de protection', () => {
     expect(titreDuNiveau('aucun').mot).toBe('NON PROTÉGÉ');
   });
 
+  it('ne dit pas que le trafic sort quand le verrou au démarrage coupe tout', () => {
+    const bloque = titreDuNiveau('aucun', true);
+    expect(bloque.mot).toBe('INTERNET BLOQUÉ');
+    expect(bloque.explication).toContain('Tout restaurer');
+    expect(bloque.explication).not.toContain('sort en clair');
+    expect(titreDuNiveau('aucun', false).mot).toBe('NON PROTÉGÉ');
+    expect(titreDuNiveau('discret', true).mot).toBe('PROTÉGÉ');
+  });
+
   it('n’allume que les pastilles de ce qui protège', () => {
     expect(pastillesDuNiveau('resolveur').map((p) => p.ton)).toEqual(['actif', 'repos', 'repos']);
   });

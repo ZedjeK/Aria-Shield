@@ -84,7 +84,8 @@ Le dossier décompressé ne sert plus ensuite : tu peux le supprimer.
   première activation du VPN. « Annuler » suffit : dans nos essais (Windows Sandbox), le résolveur et la protection
   fonctionnent après un refus.
 - **Plus rien ne sort après un redémarrage** : le verrou au démarrage est posé et la protection n'est pas remontée.
-  Lance `"%ProgramFiles%\Aria-Shield\Aria-Shield.exe" --deverrouiller` et accepte la demande de Windows.
+  Ouvre Aria : l'Accueil le dit, et « Tout restaurer » rend la connexion. Si l'appli ne s'ouvre pas, lance
+  `"%ProgramFiles%\Aria-Shield\Aria-Shield.exe" --deverrouiller` et accepte la demande de Windows.
   Si les sites ne s'ouvrent toujours pas, le DNS est aussi à remettre (ligne suivante).
 - **Les sites ne s'ouvrent plus après un plantage ou une coupure de courant** : le DNS de Windows est resté sur
   `127.0.0.1`. Ouvre Aria : l'Accueil le dit et propose « Remettre mon DNS ». Si l'appli ne s'ouvre pas, dans un

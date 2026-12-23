@@ -22,7 +22,7 @@
   let { identite, signaler, ouvrir }: Props = $props();
 
   let mode = $state<'discret' | 'fantome'>('discret');
-  const titre = $derived(titreDuNiveau(situation.niveau));
+  const titre = $derived(titreDuNiveau(situation.niveau, situation.tunnel.verrou));
   const protege = $derived(situation.niveau === 'discret');
   const profil = $derived(carnet.profils.find((p) => p.actif));
 

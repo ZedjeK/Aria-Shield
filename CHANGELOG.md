@@ -30,6 +30,7 @@ sont dans `docs/releases/`.
 - Tor Browser : une nouvelle version est cherchée à chaque lancement, et proposée.
 - Tor Browser : une version plus ancienne que celle installée est refusée, même bien signée.
 - Le verrou au démarrage ne se pose que si l'appli démarre avec Windows ; venu de la 0.12, il est à cocher de nouveau.
+- Tant que le verrou au démarrage coupe Internet, l'Accueil le dit et explique comment retrouver la connexion.
 - Le menu de l'icône ne propose plus de changer de serveur VPN : il ouvre la page VPN, où ça se fait en un clic.
 
 ## 0.12.1 (2026-12-15)
