@@ -3,6 +3,7 @@
   import { Bouton, Panneau, messageErreur } from 'aria-interface';
   import { onMount } from 'svelte';
   import { etatAncienneVersion, retirerAncienneVersion } from '../api';
+  import { proposerLaReprise } from '../situation.svelte';
 
   interface Props {
     signaler: (texte: string, erreur?: boolean) => void;
@@ -24,6 +25,7 @@
 
   async function retirer() {
     enCours = true;
+    proposerLaReprise();
     try {
       const faits = await retirerAncienneVersion();
       signaler(faits.length > 0 ? `${faits.join(' ; ')}.` : 'Rien à retirer.');

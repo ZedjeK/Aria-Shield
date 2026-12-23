@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
 import * as api from './api';
-import { reprendre, situation } from './situation.svelte';
+import { proposerLaReprise, reprendre, situation } from './situation.svelte';
 
 vi.mock('./api');
 
@@ -15,9 +15,11 @@ beforeEach(() => {
   >);
   vi.mocked(api.proteger).mockRejectedValue('Unbound ne répond pas');
   situation.dnsReste = true;
+  situation.aReprendre = 'aucune';
 });
 
 afterEach(() => {
+  vi.clearAllMocks();
   vi.clearAllTimers();
   vi.useRealTimers();
 });
@@ -35,4 +37,16 @@ it('une reprise manquée qui laisse le DNS sur Aria garde le panneau', async () 
   void reprendre();
   await vi.advanceTimersByTimeAsync(0);
   expect(situation.dnsReste).toBe(true);
+});
+
+it('un geste qui démarre le processus élevé ne lance pas la reprise, elle se propose', async () => {
+  vi.mocked(api.cartesReseau).mockResolvedValue([carte(true)]);
+  vi.mocked(api.etatProtection).mockResolvedValue({ actif: false, resolveur: false, eleve: false });
+  void reprendre();
+  await vi.advanceTimersByTimeAsync(0);
+  proposerLaReprise();
+  expect(situation.aReprendre).toBe('discret');
+  vi.mocked(api.etatProtection).mockResolvedValue({ actif: false, resolveur: false, eleve: true });
+  await vi.advanceTimersByTimeAsync(60_000);
+  expect(api.proteger).not.toHaveBeenCalled();
 });

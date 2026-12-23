@@ -43,6 +43,8 @@ const ESSAIS_REPRISE = 12;
 let lecture = false;
 /** Toute action de l'utilisateur annule la reprise en cours. */
 let gestes = 0;
+/** La reprise que le lancement tente encore, et le compte des gestes à son départ. */
+let tentee: { voulue: DerniereProtection; debut: number } | null = null;
 
 const niveauDe = (etat: EtatProtection): Niveau => (etat.actif ? 'discret' : etat.resolveur ? 'resolveur' : 'aucun');
 
@@ -69,6 +71,15 @@ export async function relire(): Promise<void> {
   } finally {
     lecture = false;
   }
+}
+
+/**
+ * Un geste qui démarre le processus élevé sans toucher à la protection : la reprise du lancement le prendrait pour celui
+ * de l'ouverture de session. Elle ne part plus d'elle-même, l'Accueil la propose.
+ */
+export function proposerLaReprise(): void {
+  if (tentee && gestes === tentee.debut && situation.niveau === 'aucun') situation.aReprendre = tentee.voulue;
+  gestes += 1;
 }
 
 /** Mène une action sur la protection, dit ce qu'elle a donné, puis relit l'état. Rend vrai quand elle a réussi. */
@@ -139,6 +150,7 @@ export async function reprendre(): Promise<void> {
   if (!reglages?.reprise || reglages.derniere === 'aucune') return;
   const voulue = reglages.derniere;
   const debut = gestes;
+  tentee = { voulue, debut };
   for (let essai = 0; essai < ESSAIS_REPRISE && gestes === debut; essai += 1) {
     await relire();
     if (situation.niveau !== 'aucun') return;
