@@ -19,6 +19,9 @@ use serde_json::{Map, Value};
 const TAILLE_MAX: u64 = 64 * 1024;
 /// Le nombre d'exceptions au blocage que la 0.12 gardait au plus.
 const EXCEPTIONS_MAX: usize = blocage::EXCEPTIONS_MAX;
+/// L'installation de Tor Browser, au même endroit que dans la 0.12. La reprise la laisse sur place : la copier
+/// doublerait des centaines de Mo, et un Tor resté ouvert reporterait toute la reprise.
+pub const DOSSIER_TOR: &str = "TorBrowser";
 
 /// La dernière protection choisie, réactivée au lancement.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -239,7 +242,7 @@ fn reprendre_avec(copie: &Path, dossier: &Dossier, bilan: &mut Bilan, demarrait_
         bilan,
         reprise_profils::dechiffrer,
     );
-    if copie.join("TorBrowser").is_dir() {
+    if dossier.racine().join(DOSSIER_TOR).is_dir() {
         bilan
             .repris
             .push("Tor Browser, à sa place, avec son profil".to_owned());
@@ -407,8 +410,8 @@ mod tests {
         let copie = temp.0.join("copie");
         std::fs::write(copie.join("reglages.json"), COMPLET).unwrap();
         std::fs::write(copie.join("vpn-profiles.bin"), b"chiffre").unwrap();
-        std::fs::create_dir(copie.join("TorBrowser")).unwrap();
         let dossier = Dossier::a(&temp.0);
+        std::fs::create_dir(dossier.racine().join(DOSSIER_TOR)).unwrap();
         let mut bilan = Bilan::default();
 
         reprendre_avec(&copie, &dossier, &mut bilan, true);

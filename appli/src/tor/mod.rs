@@ -205,7 +205,7 @@ impl Tor {
     #[must_use]
     pub fn new(donnees: &Path) -> Self {
         Self {
-            dossier: donnees.join("TorBrowser"),
+            dossier: donnees.join(crate::reprise::DOSSIER_TOR),
         }
     }
 

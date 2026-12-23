@@ -165,7 +165,9 @@ fn main() {
     .diagnostic_sans_reglages_propres();
     // La 0.12 gardait ses données dans le même dossier : la reprise se fait sur place.
     if let Some(profil) = std::env::var_os("USERPROFILE") {
-        appli = appli.reprendre(PathBuf::from(profil).join(".Aria-Shield"), reprise::reprendre);
+        appli = appli
+            .reprendre(PathBuf::from(profil).join(".Aria-Shield"), reprise::reprendre)
+            .reprendre_sans(&[reprise::DOSSIER_TOR]);
     }
     fenetre::lancer(IDENTITE, appli);
 }
