@@ -63,13 +63,19 @@ export interface Moteur {
   detail: string;
 }
 
-export function moteurs(niveau: Niveau): Moteur[] {
+/**
+ * Les moteurs, d'après ce qui est là pour de vrai : un profil VPN est-il choisi, Tor Browser est-il installé ? `null`
+ * tant que la réponse n'est pas lue.
+ */
+export function moteurs(niveau: Niveau, profil: boolean | null, torInstalle: boolean | null): Moteur[] {
   const [resolveur, discret] = sasActifs(niveau);
+  const selon = (la: boolean | null, oui: string, non: string): string => (la === null ? '…' : la ? oui : non);
+  const vpn = discret ? 'tunnel ouvert' : selon(profil, 'profil prêt', 'aucun profil choisi');
   return [
     { page: 'resolveur', nom: 'Unbound', actif: resolveur, detail: resolveur ? 'résout pour Windows' : 'arrêté' },
-    { page: 'vpn', nom: 'WireGuard', actif: discret, detail: discret ? 'tunnel ouvert' : 'profil prêt' },
+    { page: 'vpn', nom: 'WireGuard', actif: discret, detail: vpn },
     { page: 'vpn', nom: 'Kill switch', actif: discret, detail: discret ? 'filtres actifs' : 'inactif' },
-    { page: 'fantome', nom: 'Tor Browser', actif: false, detail: 'prêt' },
+    { page: 'fantome', nom: 'Tor Browser', actif: false, detail: selon(torInstalle, 'prêt', 'à installer') },
     { page: 'tests', nom: 'Fuites', actif: discret, detail: discret ? 'IPv4 et IPv6 étanches' : 'vérifiées à l’activation' },
   ];
 }
