@@ -28,7 +28,17 @@ describe('le niveau de protection', () => {
   });
 
   it('n’annonce aucune fuite vérifiée hors du mode Discret', () => {
-    expect(moteurs('resolveur').find((m) => m.nom === 'Fuites')?.actif).toBe(false);
+    expect(moteurs('resolveur', true, true).find((m) => m.nom === 'Fuites')?.actif).toBe(false);
+  });
+
+  it('ne dit prêts que le profil VPN et le Tor Browser qui le sont', () => {
+    const detail = (nom: string, profil: boolean | null, tor: boolean | null): string | undefined =>
+      moteurs('aucun', profil, tor).find((m) => m.nom === nom)?.detail;
+    expect(detail('WireGuard', true, false)).toBe('profil prêt');
+    expect(detail('WireGuard', false, true)).toBe('aucun profil choisi');
+    expect(detail('Tor Browser', false, true)).toBe('prêt');
+    expect(detail('Tor Browser', true, false)).toBe('à installer');
+    expect([detail('WireGuard', null, null), detail('Tor Browser', null, null)]).toEqual(['…', '…']);
   });
 });
 

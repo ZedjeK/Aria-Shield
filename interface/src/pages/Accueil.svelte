@@ -11,7 +11,7 @@
   import { demarrerResolveur } from '../api';
   import { moteurs, titreDuNiveau } from '../protection';
   import { activer, changer, chercherDnsReste, desactiver, remettreDns, situation } from '../situation.svelte';
-  import { mettreAJour, tor } from '../tor.svelte';
+  import { lireTor, mettreAJour, tor } from '../tor.svelte';
 
   interface Props {
     identite: Identite | null;
@@ -25,10 +25,14 @@
   const titre = $derived(titreDuNiveau(situation.niveau, situation.tunnel.verrou));
   const protege = $derived(situation.niveau === 'discret');
   const profil = $derived(carnet.profils.find((p) => p.actif));
+  const lesMoteurs = $derived(
+    moteurs(situation.niveau, carnet.lu ? profil !== undefined : null, tor.etat && tor.etat.installee !== null),
+  );
 
   onMount(() => {
     void chargerProfils();
     void chercherDnsReste();
+    void lireTor();
   });
 </script>
 
@@ -91,7 +95,7 @@
 
 <div class="deux">
   <Panneau titre="Moteurs">
-    {#each moteurs(situation.niveau) as moteur (moteur.nom)}
+    {#each lesMoteurs as moteur (moteur.nom)}
       <button type="button" class="rangee moteur" onclick={() => ouvrir(moteur.page)}>
         <span class="quoi">{moteur.nom}<small>{moteur.detail}</small></span>
         <Puce ton={moteur.actif ? 'ok' : 'attente'} texte={moteur.actif ? 'actif' : 'au repos'} />
