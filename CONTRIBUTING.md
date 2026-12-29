@@ -13,7 +13,8 @@ Français et tutoiement partout : interface, README, messages d'erreur, commenta
 ## Compiler et tester
 
 Il faut Rust, installé par [rustup](https://rustup.rs) (la version est dans `rust-toolchain.toml`), et Node.js (la
-version exacte est dans `.node-version`). Puis, dans le dossier du dépôt :
+version exacte est dans `.node-version`, ou à défaut dans `.github/workflows/tests.yml`, `node-version`). Puis, dans
+le dossier du dépôt :
 
 ```powershell
 rustup toolchain install
@@ -25,11 +26,49 @@ rustup toolchain install
 `.work\sortie\`. Les deux passent avant tout commit. Le contrôle des dépendances Rust (`cargo deny`, règles dans
 `deny.toml`) demande cargo-deny ; sans lui, `tester.ps1` saute ce contrôle et le dit, et la CI le fait.
 
+## Essayer une version
+
+`.\tools\essai-bac.ps1 -Zip <zip> -Ancien <zip de la version d'avant>` joue la version dans Windows Sandbox, sans
+toucher à ton poste : installation refusée puis acceptée, chaque page photographiée, réglage gardé, mise à jour,
+désinstallation, traces laissées. Il rend les contrôles manqués et garde ses preuves dans `.work\bac\` ; les photos
+restent à regarder. `-Montrer` joue tout à blanc, sans ouvrir le bac.
+
+Un parcours propre à l'appli s'écrit dans `tools\essai-bac-appli.ps1`, que l'appli garde pour elle, avec les gestes de
+`essai-bac-outils.ps1` :
+
+```powershell
+function Scenario-Appli {
+    $null = Aller 'Ma page'
+    $null = Cliquer '^Analyser$'
+    Verifier (Finir-Ecran 60) "l'analyse va au bout"
+    Capturer 'analyse'
+}
+```
+
+Un dialogue que la touche Échap doit fermer se juge par `Fermer-ParEchap`, avec ce qui prouve qu'il est
+fermé et le nom de son bouton. Si la touche reste sans effet, l'échec compte, le bilan dit où allaient les touches, et le
+bouton referme pour que la suite se joue :
+
+```powershell
+Fermer-ParEchap 'Échap ferme le dialogue de renommage' { @(Chercher '^Renommer$').Count -eq 0 } '^Annuler$'
+```
+
+Envoie les touches par `Appuyer`. Dans une appli au socle v2.23.0 ou plus ancien, un geste d'accessibilité les laisse
+parfois à une fenêtre interne de WebView2 : `Appuyer` les rend d'abord à la page, et le bilan le note.
+
+L'essai à blanc joue ce parcours sur ton poste. Les gestes communs n'y touchent à rien ; un geste écrit par toi (créer
+un fichier, changer le registre) se met derrière `if (-not $Montrer) { … }`.
+
 ## Dépanner l'exe
 
 **Lancer l'exe sans toucher à ton profil.** `.\tools\essai-profil.ps1 -Exe <exe> -Secrets <noms>` le lance dans un
 profil jetable, avec de fausses clés à la place de celles du coffre de Windows. Une appli sans secret passe
 `-Secrets @()`. L'appli installée peut rester ouverte pendant l'essai, à partir du socle v2.20.0.
+
+**Essayer sans rien afficher.** `.\tools\essai-sourdine.ps1 -Commande '<ligne de commande>'` joue n'importe quel essai sur
+un bureau de Windows à part, invisible : ni fenêtre, ni clavier pris, pendant que tu fais autre chose. À la fin, il ferme
+ce que l'essai a laissé ouvert, et le dit. Le menu de l'icône de notification et les durées lues dans la fenêtre s'essaient
+quand même à l'écran : son aide dit pourquoi.
 
 **L'appli se ferme sans rien dire.** L'exe est compilé avec `panic = "abort"`. Depuis le socle v2.5.0, une panique
 laisse une ligne « plantage » au journal (message et endroit du code) et une boîte de Windows. Pour une version plus
@@ -37,18 +76,21 @@ ancienne, ou pour la trace complète, lance l'exe en gardant sa sortie d'erreur 
 
 ```powershell
 $env:RUST_BACKTRACE = '1'
-$exe = "$env:USERPROFILE\.Aria-Nom\programme\Aria-Nom.exe"
+$nom = (git remote get-url origin) -replace '^.*/|\.git$'   # le nom du dépôt est celui de l'appli
+$exe = "$env:USERPROFILE\.$nom\programme\$nom.exe"
 Start-Process -FilePath $exe -RedirectStandardError "$env:TEMP\aria-panique.txt"
 ```
 
-Refais le geste qui ferme l'appli, puis lis `$env:TEMP\aria-panique.txt`.
+Refais le geste qui ferme l'appli, puis lis `$env:TEMP\aria-panique.txt`. Une appli élevée en permanence s'installe dans
+`$env:ProgramFiles\$nom\` : donne à `$exe` ce dossier-là.
 
 **Rejouer une commande sans cliquer.** Un exe compilé en débogage a les outils de développement de WebView2, que l'exe
 livré n'a pas. Une fois l'interface compilée (`.\build.ps1` le fait), lance-le dans un profil jetable :
 
 ```powershell
 cargo build --locked -p aria-appli --features custom-protocol
-.\tools\essai-profil.ps1 -Exe .\target\debug\aria-appli.exe -Nom Aria-Nom -Secrets @() -Secondes 0
+$nom = (git remote get-url origin) -replace '^.*/|\.git$'
+.\tools\essai-profil.ps1 -Exe .\target\debug\aria-appli.exe -Nom $nom -Secrets @() -Secondes 0
 ```
 
 Dans la fenêtre principale, Ctrl+Maj+I ouvre la console, où une commande se lance par
@@ -123,7 +165,9 @@ Avec `-Publier`, il contrôle la release avant d'y toucher, aux étapes 4 et 5 :
 et manifeste de l'exe ; avec `-Secrets`, il lance aussi l'exe dans un profil jetable. Ajoute `-WhatIf` pour les
 contrôles seuls. Sans `-Prerelease`, un brouillon devient courant tout de suite. Une appli qui livre exprès un fichier
 hors de `fichiers.txt` (ou dans un sous-dossier) le déclare dans `tools\zip-en-plus.txt`, un chemin par ligne depuis le
-dossier du zip : le contrôle l'accepte, sans l'extraire.
+dossier du zip : le contrôle l'accepte, sans l'extraire. Une appli dont une ancienne version ne sait lire qu'un zip à
+plat, sans dossier, le déclare dans `tools\zip-a-plat.txt`, en y écrivant pourquoi : `empaqueter.ps1` donne cette forme
+au zip, et le contrôle l'exige.
 
 Essai à blanc, sans tag : `gh workflow run Release --ref main` construit le zip et liste ce qui manque encore.
 

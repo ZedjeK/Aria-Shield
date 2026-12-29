@@ -26,7 +26,8 @@ double clic l'agrandit ou la rend à sa taille. Elle se réduit jusqu'à 900 × 
 
 ## Mettre à jour
 
-Au lancement, l'appli regarde s'il existe une nouvelle version, si la case des Paramètres le permet. Un bandeau le dit ;
+Au lancement, l'appli regarde s'il existe une nouvelle version, si la case des Paramètres le permet. Une appli qui reste
+dans son icône près de l'horloge regarde ensuite une fois par jour. Un bandeau le dit, et le texte de l'icône aussi ;
 rien ne s'installe sans ton clic. La version remplacée est gardée dans `sauvegardes\versions\`. Une version d'essai
 (son numéro finit par `-essai.N`) ne te propose que la version publiée qui la remplace. Si l'appli est occupée (une
 partie, un calcul en cours), elle refuse de s'installer et te dit pourquoi : réessaie une fois qu'elle a fini.
@@ -107,6 +108,6 @@ une action qui modifie quelque chose ouvre un dialogue « Une autre appli demand
 Paramètres, « Désinstaller » : l'appli retire le démarrage avec Windows (s'il existe), le raccourci du Bureau s'il
 pointe vers elle, puis `programme\` une fois fermée. Tes données restent dans `%USERPROFILE%\.Aria-<Nom>`, sauf si tu
 coches « Supprimer aussi mes données » : ce dossier est alors effacé une fois l'appli fermée (réglages, journal,
-sauvegardes et secrets compris, sans retour possible). Le dossier commun `%USERPROFILE%\.Aria`, partagé par les applis
+sauvegardes, secrets et tout ce que tu as créé dans l'appli compris, sans retour possible). Le dossier commun `%USERPROFILE%\.Aria`, partagé par les applis
 Aria, reste dans tous les cas. Si le dossier de l'appli est encore là après la fermeture, supprime-le à la main, sauf
 les dossiers que l'appli te dit garder (des modèles, par exemple).
